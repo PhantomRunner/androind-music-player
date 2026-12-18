@@ -19,12 +19,16 @@ constructor(private val database: MusicDatabase, private val creditReader: Audio
     constructor(database: MusicDatabase) : this(database, AudioCreditReader { null })
 
     override suspend fun importBatch(records: List<DeviceAudio>, scanId: String) {
+        if (records.isEmpty()) return
+        val batch = records.associateBy { it.volume to it.mediaId }.values.toList()
+        val initial = database.libraryDao().assetsFor(batch)
         val enrichment =
-            records.associateWith { record ->
-                val asset = database.libraryDao().findAsset(record.volume, record.mediaId)
+            batch.associateWith { record ->
+                val asset = initial[record.volume to record.mediaId]
                 if (
                     asset == null ||
-                        asset.metadataVersion < 1 ||
+                    (asset.metadataVersion < AUDIO_METADATA_VERSION &&
+                        (asset.metadataVersion < 2 || record.genre == null)) ||
                         asset.lastModified != record.lastModified ||
                         asset.sizeBytes != record.sizeBytes
                 )
@@ -33,18 +37,25 @@ constructor(private val database: MusicDatabase, private val creditReader: Audio
             }
         database.withTransaction {
             val dao = database.libraryDao()
+            val assets = dao.assetsFor(batch)
+            val existingTracks = assets.values.map { it.trackId }.distinct().chunked(256)
+                .flatMap { dao.findTracks(it) }.associateBy { it.id }
             val artists = ArtistRepository(database)
-            val known = database.experienceDao().knownNames().toSet()
-            for (record in records) {
-                val asset = dao.findAsset(record.volume, record.mediaId)
-                val existing = asset?.let { dao.findTrack(it.trackId) }
+            var names: Set<String>? = null
+            suspend fun known() = names ?: database.experienceDao().knownNames().toSet().also { names = it }
+            for (record in batch) {
+                val asset = assets[record.volume to record.mediaId]
+                val existing = asset?.let { existingTracks[it.trackId] }
                 val trackId = existing?.id ?: UUID.randomUUID().toString()
                 val embedded = enrichment[record]
-                dao.upsertTrack(
-                    TrackEntity(
+                val metadataStillCurrent =
+                    asset?.lastModified == record.lastModified && asset.sizeBytes == record.sizeBytes
+                val track = TrackEntity(
                         id = trackId,
                         serverId = existing?.serverId,
                         title = record.title,
+                        genre = record.genre ?: embedded?.genre
+                            ?: existing?.genre?.takeIf { metadataStillCurrent && embedded == null },
                         artistName = record.artist,
                         albumTitle = record.album,
                         albumKey = record.albumKey,
@@ -58,13 +69,27 @@ constructor(private val database: MusicDatabase, private val creditReader: Audio
                                         .takeIf { it.isNotEmpty() }
                                         ?.joinToString(", ")
                                 else existing?.albumArtistName,
+                        discNumber = record.discNumber,
+                        trackNumber = record.trackNumber,
+                        replayGainDb = when {
+                            embedded != null -> embedded.replayGainDb
+                            metadataStillCurrent -> existing?.replayGainDb
+                            else -> null
+                        },
+                        replayGainPeak = when {
+                            embedded != null -> embedded.replayGainPeak
+                            metadataStillCurrent -> existing?.replayGainPeak
+                            else -> null
+                        },
                     )
-                )
+                if (track != existing) dao.upsertTrack(track)
                 dao.upsertAsset(
                     MediaAssetEntity(
                         id = asset?.id ?: UUID.randomUUID().toString(),
                         trackId = trackId,
                         volumeName = record.volume,
+                        relativePath = record.relativePath?.let { dev.violet.music.core.model.relativeFolder(it) }
+                            ?: asset?.relativePath,
                         mediaStoreId = record.mediaId,
                         uri = record.contentUri,
                         available = true,
@@ -73,12 +98,8 @@ constructor(private val database: MusicDatabase, private val creditReader: Audio
                         mimeType = record.mimeType,
                         lastModified = record.lastModified,
                         metadataVersion =
-                            if (enrichment[record] != null) 1
-                            else if (
-                                asset?.lastModified == record.lastModified &&
-                                    asset.sizeBytes == record.sizeBytes
-                            )
-                                asset.metadataVersion
+                            if (embedded != null) AUDIO_METADATA_VERSION
+                            else if (metadataStillCurrent) asset?.metadataVersion ?: 0
                             else 0,
                     )
                 )
@@ -86,7 +107,7 @@ constructor(private val database: MusicDatabase, private val creditReader: Audio
                     artists.automatic(
                         trackId,
                         ArtistRole.TRACK,
-                        resolveArtistCredit(record.artist, embedded?.trackArtists.orEmpty(), known),
+                        resolveArtistCredit(record.artist, embedded?.trackArtists.orEmpty(), known()),
                     )
                 }
                 if (
@@ -100,13 +121,18 @@ constructor(private val database: MusicDatabase, private val creditReader: Audio
                         resolveArtistCredit(
                             record.albumArtistName,
                             embedded?.albumArtists.orEmpty(),
-                            known,
+                            known(),
                         ),
                     )
                 }
             }
         }
     }
+
+    private suspend fun LibraryDao.assetsFor(records: List<DeviceAudio>) =
+        records.groupBy { it.volume }.flatMap { (volume, batch) ->
+            batch.map { it.mediaId }.distinct().chunked(256).flatMap { ids -> findAssets(volume, ids) }
+        }.associateBy { it.volumeName to it.mediaStoreId }
 
     override suspend fun completeScan(scanId: String, completedAt: Long): Unit =
         withContext(Dispatchers.IO) {
@@ -133,3 +159,5 @@ constructor(private val database: MusicDatabase, private val creditReader: Audio
             Unit
         }
 }
+
+private const val AUDIO_METADATA_VERSION = 3

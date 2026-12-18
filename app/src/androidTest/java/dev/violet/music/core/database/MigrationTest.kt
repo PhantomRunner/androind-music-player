@@ -15,6 +15,71 @@ class MigrationTest {
         MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), MusicDatabase::class.java)
 
     @Test
+    fun upgradeToEightPreservesQueueSourcesFavouritesAndHistory() {
+        val name = "crimson-upgrade-7.db"
+        helper.createDatabase(name, 7).apply {
+            execSQL("INSERT INTO tracks(id,serverId,title,artistName,albumTitle,albumKey,durationMs,origin,availability,dateAdded) " +
+                "VALUES ('t','remote','Свет','Кино','A','a',30000,'DEVICE','LOCAL',1)")
+            execSQL("INSERT INTO playlists(id,name,createdAt,updatedAt,localRevision) VALUES ('p','Мой список',1,1,1)")
+            execSQL("INSERT INTO playlist_entries(id,playlistId,trackId,position,addedAt) VALUES ('e','p','t',0,1)")
+            execSQL("INSERT INTO playlist_entries(id,playlistId,sourceTitle,position,addedAt) VALUES ('x','p','ЁЛКА',1,1)")
+            execSQL("INSERT INTO favourites VALUES ('t',1)")
+            execSQL("INSERT INTO playback_events VALUES ('play','t',1,30000,1,1,1,30001)")
+            close()
+        }
+        helper.runMigrationsAndValidate(name, 8, true, MIGRATION_7_8).use { db ->
+            db.query("SELECT t.serverId, p.name, e.position, h.listenedMs FROM tracks t JOIN favourites f ON t.id=f.trackId " +
+                "JOIN playlist_entries e ON e.trackId=t.id JOIN playlists p ON p.id=e.playlistId JOIN playback_events h ON h.trackId=t.id").use {
+                assertEquals(true, it.moveToFirst())
+                assertEquals("remote", it.getString(0))
+                assertEquals("Мой список", it.getString(1))
+                assertEquals(0, it.getInt(2))
+                assertEquals(30000, it.getInt(3))
+            }
+            db.query("SELECT sourceSearch FROM playlist_entries WHERE id='x'").use {
+                assertEquals(true, it.moveToFirst())
+                assertEquals("елка", it.getString(0))
+            }
+        }
+    }
+
+    @Test
+    fun v4ToV7KeepsEntriesAndBackfillsUnicodeSearch() {
+        val name = "offline-roadmap-v4-migration.db"
+        helper.createDatabase(name, 4).apply {
+            execSQL(
+                "INSERT INTO tracks (id,title,artistName,albumTitle,albumKey,durationMs,origin,availability,dateAdded) " +
+                    "VALUES ('track','Beyoncé','КИНО','Album','fixture:1',60000,'DEVICE','LOCAL',1)"
+            )
+            execSQL("INSERT INTO playlists (id,name,createdAt,updatedAt,localRevision) VALUES ('list','Рок',1,1,1)")
+            execSQL("INSERT INTO playlist_entries VALUES ('entry','list','track',0,1)")
+            execSQL("INSERT INTO favourites VALUES ('track',1)")
+            close()
+        }
+        helper.runMigrationsAndValidate(name, 7, true, *ALL_MIGRATIONS).apply {
+            query("SELECT searchTitle,searchArtist,replayGainDb FROM tracks").use {
+                it.moveToFirst()
+                assertEquals("beyonce", it.getString(0))
+                assertEquals("кино", it.getString(1))
+                org.junit.Assert.assertTrue(it.isNull(2))
+            }
+            query("SELECT trackId FROM playlist_entries WHERE id='entry'").use {
+                it.moveToFirst()
+                assertEquals("track", it.getString(0))
+            }
+            execSQL(
+                "INSERT INTO playlist_entries (id,playlistId,position,addedAt,sourceTitle) " +
+                    "VALUES ('pending','list',1,2,'Missing')"
+            )
+            query("SELECT COUNT(*) FROM favourites").use {
+                it.moveToFirst()
+                assertEquals(1, it.getInt(0))
+            }
+            close()
+        }
+    }
+
+    @Test
     fun v2ToV4KeepsDuplicateEntriesFavouritesAndTrackIdentity() {
         val name = "overhaul-v2-fixture.db"
         helper.createDatabase(name, 2).apply {

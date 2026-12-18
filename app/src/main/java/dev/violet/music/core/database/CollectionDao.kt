@@ -7,6 +7,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import dev.violet.music.core.model.PlaylistSummary
 import dev.violet.music.core.model.SelectedTrack
+import dev.violet.music.core.transfer.ImportCandidate
 import kotlinx.coroutines.flow.Flow
 
 private const val PLAYLIST_SUMMARY =
@@ -14,14 +15,16 @@ private const val PLAYLIST_SUMMARY =
         "FROM playlists p LEFT JOIN playlist_entries e ON e.playlistId = p.id LEFT JOIN tracks t ON t.id = e.trackId "
 
 private const val PLAYLIST_TRACKS =
-    " FROM playlist_entries e JOIN tracks t ON t.id = e.trackId WHERE e.playlistId = :id " +
-        "AND (:pattern = '' OR t.title LIKE :pattern ESCAPE '!' OR t.artistName LIKE :pattern ESCAPE '!' " +
-        "OR t.albumTitle LIKE :pattern ESCAPE '!' OR EXISTS(SELECT 1 FROM artist_credits c JOIN artists a " +
-        "ON a.id = c.artistId WHERE c.trackId = t.id AND $EFFECTIVE_CREDIT AND a.name LIKE :pattern ESCAPE '!'))"
+    " FROM playlist_entries e LEFT JOIN tracks t ON t.id = e.trackId WHERE e.playlistId = :id " +
+        "AND (:pattern = '' OR COALESCE(t.searchTitle,e.sourceSearch) LIKE :pattern ESCAPE '!' " +
+        "OR t.searchArtist LIKE :pattern ESCAPE '!' " +
+        "OR t.searchAlbum LIKE :pattern ESCAPE '!' " +
+        "OR EXISTS(SELECT 1 FROM artist_credits c JOIN artists a " +
+        "ON a.id = c.artistId WHERE c.trackId = t.id AND $EFFECTIVE_CREDIT AND a.searchName LIKE :pattern ESCAPE '!'))"
 
 private const val PLAYLIST_ORDER =
-    " ORDER BY CASE WHEN :sort = 'TITLE' THEN t.title END COLLATE NOCASE, " +
-        "CASE WHEN :sort = 'ARTIST' THEN t.artistName END COLLATE NOCASE, " +
+    " ORDER BY CASE WHEN :sort = 'TITLE' THEN COALESCE(t.searchTitle,e.sourceSearch) END COLLATE NOCASE, " +
+        "CASE WHEN :sort = 'ARTIST' THEN COALESCE(t.artistName,e.sourceArtist,'') END COLLATE NOCASE, " +
         "CASE WHEN :sort = 'ADDED' THEN e.addedAt END DESC, e.position, e.id"
 
 @Dao
@@ -29,8 +32,27 @@ interface CollectionDao {
     @Query("SELECT * FROM playlists WHERE id=:id")
     suspend fun findPlaylist(id: String): PlaylistEntity?
 
+    @Query("SELECT id FROM playlists WHERE importKey=:key")
+    suspend fun importedPlaylistId(key: String): String?
+
+    @Query("SELECT id, title, artistName, albumTitle, durationMs FROM tracks WHERE availability='LOCAL'")
+    suspend fun importCandidates(): List<ImportCandidate>
+
+    @Query(
+        "SELECT id, title, artistName, albumTitle, durationMs FROM tracks WHERE availability='LOCAL' " +
+            "AND (:pattern = '' OR searchTitle LIKE :pattern ESCAPE '!' OR searchArtist LIKE :pattern ESCAPE '!' " +
+            "OR searchAlbum LIKE :pattern ESCAPE '!') ORDER BY title COLLATE NOCASE, id LIMIT 50"
+    )
+    suspend fun reconnectCandidates(pattern: String): List<ImportCandidate>
+
     @Query("SELECT COUNT(*) FROM playlist_entries WHERE playlistId=:id")
     fun entryChanges(id: String): Flow<Long>
+
+    @Query("SELECT COUNT(*) FROM playlist_entries WHERE playlistId=:id AND trackId IS NULL")
+    fun unlinkedEntryCount(id: String): Flow<Int>
+
+    @Query("SELECT * FROM playlist_entries WHERE playlistId=:id AND trackId IS NULL")
+    suspend fun unlinkedEntries(id: String): List<PlaylistEntryEntity>
 
     @Query(
         "UPDATE playlists SET coverFileName=:name,updatedAt=:now,localRevision=localRevision+1 WHERE id=:id"
@@ -54,8 +76,12 @@ interface CollectionDao {
     fun playlist(id: String): Flow<PlaylistSummary?>
 
     @Query(
-        "SELECT e.id AS entryId, e.position, t.id, t.title, t.artistName, t.albumTitle, t.albumKey, " +
-            "t.durationMs, t.artworkUri, t.availability, t.dateAdded, " +
+        "SELECT e.id AS entryId, e.position, e.trackId IS NULL AS isUnlinked, e.sourceReference, " +
+            "COALESCE(t.id,e.id) AS id, COALESCE(t.title,e.sourceTitle,'') AS title, " +
+            "COALESCE(t.artistName,e.sourceArtist,'') AS artistName, " +
+            "COALESCE(t.albumTitle,e.sourceAlbum,'') AS albumTitle, COALESCE(t.albumKey,'') AS albumKey, " +
+            "COALESCE(t.durationMs,e.sourceDurationMs,0) AS durationMs, t.artworkUri, " +
+            "COALESCE(t.availability,'UNAVAILABLE') AS availability, COALESCE(t.dateAdded,e.addedAt) AS dateAdded, " +
             "(SELECT COALESCE(MAX(a.lastModified),0) FROM media_assets a WHERE a.trackId=t.id) AS artworkVersion, " +
             "EXISTS(SELECT 1 FROM favourites f WHERE f.trackId = t.id) AS isFavourite" +
             PLAYLIST_TRACKS + PLAYLIST_ORDER
@@ -63,14 +89,14 @@ interface CollectionDao {
     fun entries(id: String, pattern: String = "", sort: String = "POSITION"): PagingSource<Int, PlaylistEntryRow>
 
     @Query(
-        "SELECT e.id AS entryId, e.trackId" + PLAYLIST_TRACKS +
+        "SELECT e.id AS entryId, COALESCE(e.trackId,'') AS trackId" + PLAYLIST_TRACKS +
             " AND t.availability = 'LOCAL'" + PLAYLIST_ORDER
     )
     suspend fun queue(id: String, pattern: String = "", sort: String = "POSITION"): List<PlaylistQueueRow>
 
     @Query(
-        "SELECT e.id AS `key`, e.trackId, (t.availability = 'LOCAL') AS available" +
-            PLAYLIST_TRACKS + PLAYLIST_ORDER + " LIMIT :limit OFFSET :offset"
+        "SELECT e.id AS `key`, COALESCE(e.trackId,'') AS trackId, COALESCE(t.availability = 'LOCAL',0) AS available" +
+            PLAYLIST_TRACKS + " AND e.trackId IS NOT NULL" + PLAYLIST_ORDER + " LIMIT :limit OFFSET :offset"
     )
     suspend fun selectedEntries(id: String, pattern: String, sort: String, limit: Int, offset: Int): List<SelectedTrack>
 
@@ -88,9 +114,9 @@ interface CollectionDao {
     @Insert suspend fun insertPlaylist(playlist: PlaylistEntity)
 
     @Query(
-        "UPDATE playlists SET name = :name, updatedAt = :now, localRevision = localRevision + 1 WHERE id = :id"
+        "UPDATE playlists SET name = :name, searchName = :searchName, updatedAt = :now, localRevision = localRevision + 1 WHERE id = :id"
     )
-    suspend fun rename(id: String, name: String, now: Long)
+    suspend fun rename(id: String, name: String, searchName: String, now: Long)
 
     @Query(
         "UPDATE playlists SET updatedAt = :now, localRevision = localRevision + 1 WHERE id = :id"
@@ -105,12 +131,15 @@ interface CollectionDao {
     suspend fun existingEntryIds(ids: List<String>): List<String>
 
     @Query(
-        "SELECT DISTINCT trackId FROM playlist_entries WHERE playlistId = :id AND trackId IN (:trackIds)"
+        "SELECT DISTINCT COALESCE(trackId,'') FROM playlist_entries WHERE playlistId = :id AND trackId IN (:trackIds)"
     )
     suspend fun memberTrackIds(id: String, trackIds: List<String>): List<String>
 
     @Query("SELECT * FROM playlist_entries WHERE id = :id")
     suspend fun entry(id: String): PlaylistEntryEntity?
+
+    @Query("UPDATE playlist_entries SET trackId=:trackId WHERE id=:entryId AND trackId IS NULL")
+    suspend fun linkImportedEntry(entryId: String, trackId: String): Int
 
     @Query("SELECT COUNT(*) FROM playlist_entries WHERE playlistId = :id")
     suspend fun entryCount(id: String): Int

@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import dev.violet.music.core.model.catalogueSearchKey
 
 @Entity(
     tableName = "tracks",
@@ -23,6 +24,17 @@ data class TrackEntity(
     val availability: String = "LOCAL",
     val dateAdded: Long,
     val albumArtistName: String? = null,
+    val discNumber: Int? = null,
+    val trackNumber: Int? = null,
+    val replayGainDb: Double? = null,
+    val replayGainPeak: Double? = null,
+    @ColumnInfo(defaultValue = "''") val searchTitle: String = catalogueSearchKey(title),
+    @ColumnInfo(defaultValue = "''") val searchArtist: String = catalogueSearchKey(artistName),
+    @ColumnInfo(defaultValue = "''") val searchAlbum: String = catalogueSearchKey(albumTitle),
+    @ColumnInfo(defaultValue = "''")
+    val searchAlbumArtist: String = catalogueSearchKey(albumArtistName ?: artistName),
+    val genre: String? = null,
+    val genreKey: String? = genre?.let(::catalogueSearchKey),
 )
 
 @Entity(
@@ -50,6 +62,7 @@ data class MediaAssetEntity(
     val mimeType: String?,
     val lastModified: Long,
     @ColumnInfo(defaultValue = "0") val metadataVersion: Int = 0,
+    val relativePath: String? = null,
 )
 
 @Entity(tableName = "scan_state")

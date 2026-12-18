@@ -1,9 +1,11 @@
 package dev.violet.music.core.database
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import dev.violet.music.core.model.catalogueSearchKey
 
 @Entity(tableName = "artists", indices = [Index(value = ["normalizedName"], unique = true)])
 data class ArtistEntity(
@@ -11,6 +13,7 @@ data class ArtistEntity(
     val name: String,
     val normalizedName: String,
     val serverId: String? = null,
+    @ColumnInfo(defaultValue = "''") val searchName: String = catalogueSearchKey(name),
 )
 
 // Automatic candidates remain stored underneath a manual override, so reset is lossless.

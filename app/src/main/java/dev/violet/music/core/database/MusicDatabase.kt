@@ -7,6 +7,7 @@ import androidx.room.RoomDatabase
     entities =
         [
             TrackEntity::class,
+            SmartPlaylistEntity::class,
             MediaAssetEntity::class,
             ScanStateEntity::class,
             FavouriteEntity::class,
@@ -19,10 +20,12 @@ import androidx.room.RoomDatabase
             PlaybackEventEntity::class,
             ListeningSegmentEntity::class,
         ],
-    version = 4,
+    version = 8,
     exportSchema = true,
 )
 abstract class MusicDatabase : RoomDatabase() {
+    abstract fun discoveryDao(): DiscoveryDao
+
     abstract fun libraryDao(): LibraryDao
 
     abstract fun collectionDao(): CollectionDao
@@ -30,4 +33,6 @@ abstract class MusicDatabase : RoomDatabase() {
     abstract fun experienceDao(): ExperienceDao
 
     abstract fun listeningDao(): ListeningDao
+
+    abstract fun portableCollectionDao(): PortableCollectionDao
 }

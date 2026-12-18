@@ -9,6 +9,7 @@ import androidx.sqlite.db.SupportSQLiteQuery
 import dev.violet.music.core.model.AlbumSummary
 import dev.violet.music.core.model.ArtistSummary
 import dev.violet.music.core.model.LibraryStats
+import dev.violet.music.core.model.PlaylistSummary
 import dev.violet.music.core.model.Track
 import dev.violet.music.core.playback.PlayableTrack
 import kotlinx.coroutines.flow.Flow
@@ -19,6 +20,13 @@ private const val TRACK_COLUMNS =
 
 @Dao
 interface LibraryDao {
+    @Query(
+        "SELECT p.id, p.name, p.coverFileName, COUNT(e.id) AS trackCount, MAX(t.artworkUri) AS artworkUri " +
+            "FROM playlists p LEFT JOIN playlist_entries e ON e.playlistId=p.id " +
+            "LEFT JOIN tracks t ON t.id=e.trackId WHERE p.id IN (:ids) GROUP BY p.id"
+    )
+    fun pinnedPlaylists(ids: List<String>): Flow<List<PlaylistSummary>>
+
     @RawQuery
     suspend fun selection(
         query: SupportSQLiteQuery
@@ -37,10 +45,14 @@ interface LibraryDao {
     @Query("SELECT id FROM tracks WHERE id IN (:ids) AND availability='LOCAL'")
     suspend fun availableIds(ids: List<String>): List<String>
 
+    @Query("SELECT id FROM tracks WHERE id > :after AND availability='LOCAL' ORDER BY id LIMIT :limit")
+    suspend fun availableAfter(after: String, limit: Int): List<String>
+
     @RawQuery(
         observedEntities =
             [
                 TrackEntity::class,
+                MediaAssetEntity::class,
                 FavouriteEntity::class,
                 ArtistCreditEntity::class,
                 ArtistOverrideEntity::class,
@@ -67,6 +79,7 @@ interface LibraryDao {
         observedEntities =
             [
                 TrackEntity::class,
+                MediaAssetEntity::class,
                 FavouriteEntity::class,
                 ArtistCreditEntity::class,
                 ArtistOverrideEntity::class,
@@ -161,7 +174,13 @@ interface LibraryDao {
     )
     suspend fun findAsset(volume: String, mediaId: Long): MediaAssetEntity?
 
+    @Query("SELECT * FROM media_assets WHERE volumeName = :volume AND mediaStoreId IN (:ids)")
+    suspend fun findAssets(volume: String, ids: List<Long>): List<MediaAssetEntity>
+
     @Query("SELECT * FROM tracks WHERE id = :id") suspend fun findTrack(id: String): TrackEntity?
+
+    @Query("SELECT * FROM tracks WHERE id IN (:ids)")
+    suspend fun findTracks(ids: List<String>): List<TrackEntity>
 
     @Query(
         "SELECT id FROM tracks WHERE availability = 'LOCAL' AND " +
@@ -181,7 +200,8 @@ interface LibraryDao {
     ): List<String>
 
     @Query(
-        "SELECT t.id, t.title, t.artistName, t.albumTitle, t.artworkUri, t.durationMs, a.uri, a.mimeType, a.lastModified AS artworkVersion " +
+        "SELECT t.id, t.title, t.artistName, t.albumTitle, t.artworkUri, t.durationMs, a.uri, a.mimeType, " +
+            "a.lastModified AS artworkVersion, t.replayGainDb, t.replayGainPeak, t.albumKey " +
             "FROM tracks t JOIN media_assets a ON a.trackId = t.id " +
             "WHERE t.id IN (:ids) AND a.available = 1 AND t.availability = 'LOCAL'"
     )
@@ -194,13 +214,14 @@ interface LibraryDao {
     @Upsert suspend fun upsertScanState(state: ScanStateEntity)
 
     // Called ONLY after every query completed, permission and mounted volumes were rechecked.
-    @Query("UPDATE media_assets SET available = (lastSeenScanId = :scanId)")
+    @Query("UPDATE media_assets SET available = 0 WHERE available = 1 AND lastSeenScanId != :scanId")
     suspend fun reconcileAssets(scanId: String)
 
     @Query(
         "UPDATE tracks SET availability = CASE WHEN EXISTS " +
             "(SELECT 1 FROM media_assets a WHERE a.trackId = tracks.id AND a.available = 1) " +
-            "THEN 'LOCAL' ELSE 'UNAVAILABLE' END WHERE origin = 'DEVICE'"
+            "THEN 'LOCAL' ELSE 'UNAVAILABLE' END WHERE origin = 'DEVICE' AND (availability = 'LOCAL') != " +
+            "EXISTS (SELECT 1 FROM media_assets a WHERE a.trackId = tracks.id AND a.available = 1)"
     )
     suspend fun reconcileAvailability()
 }
