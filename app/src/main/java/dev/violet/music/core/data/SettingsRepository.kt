@@ -3,21 +3,28 @@ package dev.violet.music.core.data
 import androidx.room.withTransaction
 import dev.violet.music.core.database.MusicDatabase
 import dev.violet.music.core.database.PreferenceEntity
+import dev.violet.music.core.model.AppTheme
 import dev.violet.music.core.model.DisplayMode
 import dev.violet.music.core.model.HistoryPeriod
 import dev.violet.music.core.model.LibraryCategory
 import dev.violet.music.core.model.LibraryPreferences
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 
 private const val RECENT_SEARCHES = "search.recentQueries"
 private const val SEARCH_HISTORY_LIMIT = 10
+// Retain the original key so existing choices and backups remain readable.
+private const val SOFT_TRANSITIONS = "playback.crossfade"
 
 @Singleton
 class SettingsRepository @Inject constructor(private val database: MusicDatabase) {
     val recentSearches = database.experienceDao().observePreference(RECENT_SEARCHES).map(::decodeSearches)
+    val softTransitionsEnabled = database.experienceDao().observePreference(SOFT_TRANSITIONS)
+        .map { it == "true" }
+        .distinctUntilChanged()
 
     val preferences =
         database.experienceDao().preferences().map { rows ->
@@ -41,8 +48,21 @@ class SettingsRepository @Inject constructor(private val database: MusicDatabase
                             values["sort.${category.name}"]?.let { category to it }
                         }
                         .toMap(),
+                normalizeLoudness = values["playback.replayGain"] == "true",
+                theme = AppTheme.entries.firstOrNull { it.name == values["appearance.theme"] }
+                    ?: AppTheme.CRIMSON,
+                softTransitionsEnabled = values[SOFT_TRANSITIONS] == "true",
+                autoplay = values["playback.autoplay"] != "false",
             )
         }
+
+    suspend fun autoplay(enabled: Boolean) = save("playback.autoplay", enabled.toString())
+
+    suspend fun normalizeLoudness(enabled: Boolean) = save("playback.replayGain", enabled.toString())
+
+    suspend fun setSoftTransitionsEnabled(enabled: Boolean) = save(SOFT_TRANSITIONS, enabled.toString())
+
+    suspend fun theme(value: AppTheme) = save("appearance.theme", value.name)
 
     suspend fun period(value: HistoryPeriod) = save("history.period", value.name)
 

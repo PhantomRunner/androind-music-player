@@ -38,11 +38,11 @@ constructor(private val database: MusicDatabase, private val indexer: LibraryInd
             }
             .flow
 
-    override fun albums(query: String, sort: SummarySort, artistId: String?) =
-        Pager(pagingConfig) { dao.queryAlbums(albumQuery(query, sort, artistId)) }.flow
+    override fun albums(query: String, sort: SummarySort, artistId: String?, relevance: Boolean) =
+        Pager(pagingConfig) { dao.queryAlbums(albumQuery(query, sort, artistId, relevance)) }.flow
 
-    override fun artists(query: String, sort: SummarySort) =
-        Pager(pagingConfig) { dao.queryArtists(artistQuery(query, sort)) }.flow
+    override fun artists(query: String, sort: SummarySort, relevance: Boolean) =
+        Pager(pagingConfig) { dao.queryArtists(artistQuery(query, sort, relevance)) }.flow
 
     override fun preview(filter: TrackFilter) =
         if (usesHistory(filter))
@@ -70,12 +70,15 @@ constructor(private val database: MusicDatabase, private val indexer: LibraryInd
         return ids.filter { it in available }
     }
 
+    override suspend fun availableAfter(after: String, limit: Int) = dao.availableAfter(after, limit)
+
     override suspend fun refresh() = indexer.refresh()
 }
 
+internal fun playlistPattern(query: String) = searchPattern(dev.violet.music.core.model.catalogueSearchKey(query))
+
 internal fun searchPattern(query: String): String =
-    query
-        .trim()
+    query.trim()
         .takeIf { it.isNotEmpty() }
         ?.let { "%${it.replace("!", "!!").replace("%", "!%").replace("_", "!_")}%" }
         .orEmpty()

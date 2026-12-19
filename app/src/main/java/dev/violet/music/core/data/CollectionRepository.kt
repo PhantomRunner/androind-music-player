@@ -8,6 +8,7 @@ import dev.violet.music.core.model.PlaylistEntry
 import dev.violet.music.core.model.PlaylistFilter
 import dev.violet.music.core.model.PlaylistQueueItem
 import dev.violet.music.core.model.PlaylistSummary
+import dev.violet.music.core.model.SummarySort
 import kotlinx.coroutines.flow.Flow
 
 interface CollectionRepository {
@@ -17,7 +18,8 @@ interface CollectionRepository {
 
     fun filteredPlaylists(
         query: String,
-        sort: dev.violet.music.core.model.SummarySort,
+        sort: SummarySort,
+        relevance: Boolean = false,
     ): Flow<PagingData<PlaylistSummary>>
 
     fun observePlaylist(id: String): Flow<PlaylistSummary?>
@@ -29,6 +31,8 @@ interface CollectionRepository {
     suspend fun queue(id: String, filter: PlaylistFilter = PlaylistFilter()): List<PlaylistQueueItem>
 
     suspend fun create(name: String): String
+
+    suspend fun createFromQueue(name: String, items: List<PlaylistAddItem>): PlaylistAddResult.Completed
 
     suspend fun rename(id: String, name: String)
 

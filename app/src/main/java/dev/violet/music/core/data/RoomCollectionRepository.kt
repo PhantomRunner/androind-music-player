@@ -14,6 +14,8 @@ import dev.violet.music.core.model.PlaylistDuplicatePolicy
 import dev.violet.music.core.model.PlaylistEntry
 import dev.violet.music.core.model.PlaylistFilter
 import dev.violet.music.core.model.PlaylistQueueItem
+import dev.violet.music.core.model.SummarySort
+import dev.violet.music.core.model.catalogueSearchKey
 import dev.violet.music.core.model.validatedPlaylistName
 import java.util.UUID
 import javax.inject.Inject
@@ -35,29 +37,23 @@ class RoomCollectionRepository @Inject constructor(private val database: MusicDa
 
     override fun recentPlaylists() = dao.recentPlaylists()
 
-    override fun filteredPlaylists(query: String, sort: dev.violet.music.core.model.SummarySort) =
-        Pager(config) {
-                dao.queryPlaylists(
-                    androidx.sqlite.db.SimpleSQLiteQuery(
-                        "SELECT p.id,p.name,p.coverFileName,COUNT(e.id) AS trackCount,MAX(t.artworkUri) AS artworkUri FROM playlists p LEFT JOIN playlist_entries e ON e.playlistId=p.id LEFT JOIN tracks t ON t.id=e.trackId WHERE p.name LIKE ? ESCAPE '!' GROUP BY p.id ORDER BY ${summaryOrder(sort,"p.name","p.updatedAt","p.createdAt")},p.id",
-                        arrayOf(searchPattern(query).ifEmpty { "%" }),
-                    )
-                )
-            }
-            .flow
+    override fun filteredPlaylists(query: String, sort: SummarySort, relevance: Boolean) =
+        Pager(config) { dao.queryPlaylists(playlistSearchQuery(query, sort, relevance)) }.flow
 
     override fun observePlaylist(id: String) = dao.playlist(id)
 
     override fun entries(id: String, filter: PlaylistFilter) =
-        Pager(config) { dao.entries(id, searchPattern(filter.query), filter.sort.name) }
+        Pager(config) { dao.entries(id, playlistPattern(filter.query), filter.sort.name) }
             .flow
-            .map { page -> page.map { PlaylistEntry(it.entryId, it.position, it.track) } }
+            .map { page ->
+                page.map { PlaylistEntry(it.entryId, it.position, it.track, it.isUnlinked, it.sourceReference) }
+            }
 
     override fun hasPlayableTracks(id: String, query: String) =
-        dao.hasPlayableTracks(id, searchPattern(query))
+        dao.hasPlayableTracks(id, playlistPattern(query))
 
     override suspend fun queue(id: String, filter: PlaylistFilter) =
-        dao.queue(id, searchPattern(filter.query), filter.sort.name)
+        dao.queue(id, playlistPattern(filter.query), filter.sort.name)
             .map { PlaylistQueueItem(it.entryId, it.trackId) }
 
     override suspend fun create(name: String): String {
@@ -68,8 +64,21 @@ class RoomCollectionRepository @Inject constructor(private val database: MusicDa
         return id
     }
 
+    override suspend fun createFromQueue(name: String, items: List<PlaylistAddItem>) =
+        database.withTransaction {
+            require(items.isNotEmpty())
+            val id = create(name)
+            val added = addTracks(
+                id, items, UUID.randomUUID().toString(),
+                PlaylistDuplicatePolicy.Allow(items.mapTo(mutableSetOf()) { it.key }),
+            ) as PlaylistAddResult.Completed
+            check(added.added > 0)
+            added
+        }
+
     override suspend fun rename(id: String, name: String) {
-        dao.rename(id, validatedPlaylistName(name), System.currentTimeMillis())
+        val validName = validatedPlaylistName(name)
+        dao.rename(id, validName, catalogueSearchKey(validName), System.currentTimeMillis())
     }
 
     override suspend fun delete(id: String): String? =

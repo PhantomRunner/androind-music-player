@@ -30,11 +30,13 @@ interface LibraryRepository {
         query: String = "",
         sort: SummarySort = SummarySort.NAME_ASC,
         artistId: String? = null,
+        relevance: Boolean = false,
     ): Flow<PagingData<AlbumSummary>>
 
     fun artists(
         query: String = "",
         sort: SummarySort = SummarySort.NAME_ASC,
+        relevance: Boolean = false,
     ): Flow<PagingData<ArtistSummary>>
 
     fun preview(filter: TrackFilter): Flow<List<Track>>
@@ -45,6 +47,9 @@ interface LibraryRepository {
         limit: Int? = filter.limit,
         offset: Int = 0,
     ): List<String>
+
+    /** Bounded traversal of local tracks when the ranked suggestions are exhausted. */
+    suspend fun availableAfter(after: String, limit: Int): List<String>
 
     suspend fun refresh()
 }

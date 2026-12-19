@@ -8,7 +8,13 @@ data class PlaylistSummary(
     val coverFileName: String? = null,
 )
 
-data class PlaylistEntry(val id: String, val position: Int, val track: Track)
+data class PlaylistEntry(
+    val id: String,
+    val position: Int,
+    val track: Track,
+    val isUnlinked: Boolean = false,
+    val sourceReference: String? = null,
+)
 
 data class PlaylistQueueItem(val entryId: String, val trackId: String)
 

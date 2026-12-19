@@ -35,7 +35,7 @@ class SelectionRepository @Inject constructor(private val database: MusicDatabas
         source.playlistId?.let { id ->
             val filter = source.playlistFilter
             return database.collectionDao()
-                .selectedEntries(id, searchPattern(filter.query), filter.sort.name, limit, offset)
+                .selectedEntries(id, playlistPattern(filter.query), filter.sort.name, limit, offset)
         }
         val filter = source.filter ?: return emptyList()
         val size = filter.limit?.let { minOf(limit, (it - offset).coerceAtLeast(0)) } ?: limit

@@ -22,7 +22,7 @@ constructor(@param:ApplicationContext private val context: Context) {
 
     suspend fun color(uri: String?, revision: Long = 0): Int =
         withContext(Dispatchers.IO) {
-            val fallback = 0xFF101116.toInt()
+            val fallback = 0
             if (uri == null) return@withContext fallback
             val key = "$uri:$revision"
             cache.get(key)?.let {
@@ -54,13 +54,13 @@ constructor(@param:ApplicationContext private val context: Context) {
                         counts[bucket] = (counts[bucket] ?: 0) + 1
                     }
                     val representative = counts.maxByOrNull { it.value }?.key ?: fallback
-                    var tint = ColorUtils.blendARGB(fallback, representative, 0.28f)
+                    var tint = ColorUtils.blendARGB(0xFF090402.toInt(), representative, 0.28f)
                     repeat(8) {
                         if (
-                            ColorUtils.calculateContrast(0xFFA9ABBA.toInt(), tint) < 4.5 ||
-                                ColorUtils.calculateContrast(0xFFA78BFA.toInt(), tint) < 4.5
+                            ColorUtils.calculateContrast(0xFFB47E77.toInt(), tint) < 4.5 ||
+                                ColorUtils.calculateContrast(0xFFFF4658.toInt(), tint) < 4.5
                         )
-                            tint = ColorUtils.blendARGB(tint, fallback, 0.2f)
+                            tint = ColorUtils.blendARGB(tint, 0xFF090402.toInt(), 0.2f)
                     }
                     tint
                 }

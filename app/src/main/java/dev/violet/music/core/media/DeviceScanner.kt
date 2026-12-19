@@ -16,6 +16,10 @@ data class DeviceAudio(
     val sizeBytes: Long,
     val mimeType: String?,
     val albumArtistName: String? = null,
+    val discNumber: Int? = null,
+    val trackNumber: Int? = null,
+    val genre: String? = null,
+    val relativePath: String? = null,
 )
 
 fun interface DeviceScanner {

@@ -48,4 +48,11 @@ data class TrackFilter(
     val periodStart: Long = 0,
     val qualifiedOnly: Boolean = false,
     val limit: Int? = null,
+    val relevance: Boolean = false,
+    val genreKey: String? = null,
+    val folderVolume: String? = null,
+    val folderPath: String? = null,
+    val artistKey: String? = null,
+    val listening: ListeningFilter = ListeningFilter.ANY,
+    val localOnly: Boolean = false,
 )

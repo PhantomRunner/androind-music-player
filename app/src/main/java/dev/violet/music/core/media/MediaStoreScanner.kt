@@ -70,15 +70,20 @@ constructor(@param:ApplicationContext private val context: Context) : DeviceScan
             val signal = CancellationSignal()
             continuation.invokeOnCancellation { signal.cancel() }
             try {
-                val cursor =
-                    context.contentResolver.query(
+                fun read(projection: Array<String>) = context.contentResolver.query(
                         collection,
-                        PROJECTION,
+                        projection,
                         "${MediaStore.Audio.Media.IS_MUSIC} != 0",
                         null,
                         "${MediaStore.Audio.Media._ID} ASC",
                         signal,
                     )
+                val cursor = try {
+                    read(PROJECTION + OPTIONAL_COLUMNS)
+                } catch (_: IllegalArgumentException) {
+                    // Older or vendor-specific providers may reject optional metadata columns.
+                    read(PROJECTION)
+                }
                 continuation.resume(cursor) { _, result, _ -> result?.close() }
             } catch (error: Exception) {
                 continuation.resumeWith(Result.failure(error))
@@ -97,14 +102,22 @@ constructor(@param:ApplicationContext private val context: Context) : DeviceScan
         private val modified = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_MODIFIED)
         private val size = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
         private val mime = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.MIME_TYPE)
+        private val genre = cursor.getColumnIndex("genre")
+        private val path = cursor.getColumnIndex("relative_path")
         private val albumArtist = cursor.getColumnIndex("album_artist")
+        private val track = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TRACK)
+        private val cdTrack = cursor.getColumnIndex("cd_track_number")
+        private val disc = cursor.getColumnIndex("disc_number")
 
         fun read(cursor: Cursor, volume: String, collection: Uri): DeviceAudio {
             val mediaId = cursor.getLong(id)
             val albumMediaId = cursor.getLong(albumId)
             val albumCollection = "content://media/$volume/audio/albumart".toUri()
+            val packedTrack = cursor.getInt(track).coerceAtLeast(0)
             return DeviceAudio(
                 volume = volume,
+                genre = if (genre >= 0) normalizeMetadata(cursor.getString(genre)) else null,
+                relativePath = if (path >= 0) cursor.getString(path) else null,
                 mediaId = mediaId,
                 contentUri = ContentUris.withAppendedId(collection, mediaId).toString(),
                 title =
@@ -126,13 +139,23 @@ constructor(@param:ApplicationContext private val context: Context) : DeviceScan
                 mimeType = cursor.getString(mime),
                 albumArtistName =
                     if (albumArtist >= 0) normalizeMetadata(cursor.getString(albumArtist)) else null,
+                discNumber = cursor.numberTag(disc) ?: (packedTrack / 1_000).takeIf { it > 0 },
+                trackNumber = cursor.numberTag(cdTrack) ?: (packedTrack % 1_000).takeIf { it > 0 },
             )
         }
+
+        private fun Cursor.numberTag(column: Int): Int? =
+            if (column < 0) null
+            else getString(column)?.substringBefore('/')?.trim()?.toIntOrNull()?.takeIf { it > 0 }
     }
 
     companion object {
         // Only metadata is buffered; the cursor owns its bounded platform CursorWindow.
         const val BATCH_SIZE = 128
+        private val OPTIONAL_COLUMNS = buildList {
+            if (Build.VERSION.SDK_INT >= 29) add(MediaStore.Audio.Media.RELATIVE_PATH)
+            if (Build.VERSION.SDK_INT >= 30) add(MediaStore.Audio.Media.GENRE)
+        }.toTypedArray()
         private val PROJECTION =
             arrayOf(
                 MediaStore.Audio.Media._ID,
@@ -146,8 +169,14 @@ constructor(@param:ApplicationContext private val context: Context) : DeviceScan
                 MediaStore.Audio.Media.DATE_MODIFIED,
                 MediaStore.Audio.Media.SIZE,
                 MediaStore.Audio.Media.MIME_TYPE,
+                MediaStore.Audio.Media.TRACK,
             ) +
-                if (Build.VERSION.SDK_INT >= 30) arrayOf(MediaStore.Audio.Media.ALBUM_ARTIST)
+                if (Build.VERSION.SDK_INT >= 30)
+                    arrayOf(
+                        MediaStore.Audio.Media.ALBUM_ARTIST,
+                        MediaStore.Audio.Media.CD_TRACK_NUMBER,
+                        MediaStore.Audio.Media.DISC_NUMBER,
+                    )
                 else emptyArray()
     }
 }

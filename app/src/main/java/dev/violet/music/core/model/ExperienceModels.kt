@@ -85,10 +85,16 @@ data class ListeningStats(
     val hasOlderDays: Boolean = false,
 )
 
+enum class AppTheme { CRIMSON, MIDNIGHT_VIOLET, COPPER_DUSK }
+
 data class LibraryPreferences(
     val period: HistoryPeriod = HistoryPeriod.MONTH,
     val modes: Map<LibraryCategory, DisplayMode> = emptyMap(),
     val sorts: Map<LibraryCategory, String> = emptyMap(),
+    val normalizeLoudness: Boolean = false,
+    val theme: AppTheme = AppTheme.CRIMSON,
+    val softTransitionsEnabled: Boolean = false,
+    val autoplay: Boolean = true,
 ) {
     fun mode(category: LibraryCategory) =
         modes[category]
