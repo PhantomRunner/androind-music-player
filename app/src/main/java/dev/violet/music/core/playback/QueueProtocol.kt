@@ -13,14 +13,14 @@ val QueueCommand
 
 fun MediaItem.occurrenceId(): String = mediaMetadata.extras?.getString(QUEUE_OCCURRENCE).orEmpty()
 
-fun MediaItem.withOccurrence(): MediaItem =
+fun MediaItem.withOccurrence(id: String = UUID.randomUUID().toString()): MediaItem =
     buildUpon()
         .setMediaMetadata(
             mediaMetadata
                 .buildUpon()
                 .setExtras(
                     Bundle(mediaMetadata.extras ?: Bundle.EMPTY).apply {
-                        putString(QUEUE_OCCURRENCE, UUID.randomUUID().toString())
+                        putString(QUEUE_OCCURRENCE, id)
                     }
                 )
                 .build()

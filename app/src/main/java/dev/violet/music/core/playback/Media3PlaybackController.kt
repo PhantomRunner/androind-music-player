@@ -8,11 +8,12 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionError
+import androidx.media3.session.SessionResult
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.violet.music.core.media.AudioPermission
 import dev.violet.music.core.model.TrackFilter
-import java.io.FileNotFoundException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -38,6 +39,7 @@ constructor(
 ) : PlaybackController {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val mutableState = MutableStateFlow(PlaybackUiState())
+    private var startRequest: QueueStartRequests.Request? = null
     override val state = mutableState.asStateFlow()
     private var controller: MediaController? = null
     private var future: ListenableFuture<MediaController>? = null
@@ -48,10 +50,13 @@ constructor(
     private val listener =
         object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) {
+                // The session can report a reordered timeline with the reason of a coalesced source update.
                 publish(
-                    events.contains(Player.EVENT_TIMELINE_CHANGED) ||
-                        events.contains(Player.EVENT_MEDIA_METADATA_CHANGED) ||
-                        events.contains(Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED)
+                    events.containsAny(
+                        Player.EVENT_TIMELINE_CHANGED,
+                        Player.EVENT_MEDIA_METADATA_CHANGED,
+                        Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED,
+                    )
                 )
             }
 
@@ -78,6 +83,7 @@ constructor(
         if (clients == 0) {
             connectionJob?.cancel()
             positionJob?.cancel()
+            startRequest?.cancel()
             val old = controller
             controller = null
             val oldFuture = future
@@ -96,7 +102,12 @@ constructor(
             scope.launch {
                 for (attempt in 0..2) {
                     try {
-                        connectedController()
+                        val connected = connectedController()
+                        if (connected.mediaItemCount == 0 && AudioPermission.isGranted(context)) {
+                            connected.sendCustomCommand(QueueCommand, Bundle().apply {
+                                putString("operation", "restore")
+                            })
+                        }
                         return@launch
                     } catch (cancelled: CancellationException) {
                         throw cancelled
@@ -129,6 +140,10 @@ constructor(
                     )
                     .setListener(
                         object : MediaController.Listener {
+                            override fun onExtrasChanged(controller: MediaController, extras: Bundle) {
+                                if (this@Media3PlaybackController.controller === controller) readTimer(extras)
+                            }
+
                             override fun onDisconnected(disconnected: MediaController) {
                                 if (controller !== disconnected) return
                                 controller = null
@@ -153,6 +168,7 @@ constructor(
         if (controller !== result) {
             controller = result
             result.addListener(listener)
+            readTimer(result.sessionExtras)
             publish(true)
         }
         return result
@@ -163,7 +179,7 @@ constructor(
             val ids = resolver.queueIds(filter).toMutableList()
             // A tap can race a refreshed/debounced list: preserve the explicitly selected item.
             if (trackId != null && trackId !in ids) ids.add(0, trackId)
-            playIds(ids, if (trackId == null) 0 else ids.indexOf(trackId), shuffle)
+            playIds(ids, trackId?.let(ids::indexOf), shuffle)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -171,32 +187,49 @@ constructor(
         }
     }
 
-    override suspend fun playIds(ids: List<String>, startIndex: Int, shuffle: Boolean) {
+    override suspend fun playIds(ids: List<String>, startIndex: Int?, shuffle: Boolean) {
+        startRequest?.cancel()
+        startRequest = null
         if (ids.isEmpty()) {
-            mutableState.value = mutableState.value.copy(error = PlaybackError.EMPTY_QUEUE)
+            mutableState.value =
+                mutableState.value.copy(loading = false, error = PlaybackError.EMPTY_QUEUE)
             return
         }
+        val request = QueueStartRequests.Request(ids.toList(), startIndex, shuffle)
+        startRequest = request
+        val token = QueueStartRequests.add(request)
         mutableState.value = mutableState.value.copy(loading = true, error = null)
         try {
-            val items = resolver.resolve(ids)
-            val index = if (shuffle) items.indices.random() else startIndex.coerceIn(items.indices)
-            resolver.verifyReadable(items[index])
             val player = connectedController()
             currentCoroutineContext().ensureActive()
-            player.shuffleModeEnabled = shuffle
-            player.setMediaItems(items, index, 0)
-            player.prepare()
-            player.play()
+            val result = player.sendCustomCommand(
+                QueueCommand,
+                Bundle().apply {
+                    putString("operation", "start")
+                    putString("token", token)
+                },
+            ).await()
+            if (startRequest === request) {
+                val error = when (result.resultCode) {
+                    SessionError.ERROR_PERMISSION_DENIED -> PlaybackError.PERMISSION
+                    SessionError.ERROR_IO -> PlaybackError.UNAVAILABLE
+                    SessionError.ERROR_INVALID_STATE -> null
+                    SessionResult.RESULT_SUCCESS ->
+                        PlaybackError.UNAVAILABLE.takeIf { result.extras.getInt("skipped") > 0 }
+                    else -> PlaybackError.PLAYBACK
+                }
+                error?.let(::reportError)
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: SecurityException) {
-            mutableState.value = mutableState.value.copy(error = PlaybackError.PERMISSION)
-        } catch (_: FileNotFoundException) {
-            mutableState.value = mutableState.value.copy(error = PlaybackError.UNAVAILABLE)
         } catch (_: Exception) {
-            mutableState.value = mutableState.value.copy(error = PlaybackError.PLAYBACK)
+            if (startRequest === request) reportError(PlaybackError.PLAYBACK)
         } finally {
-            mutableState.value = mutableState.value.copy(loading = false)
+            QueueStartRequests.remove(token, request)
+            if (startRequest === request) {
+                startRequest = null
+                mutableState.value = mutableState.value.copy(loading = false)
+            }
         }
     }
 
@@ -223,6 +256,8 @@ constructor(
     }
 
     override fun previous() = queueCommand("previous", "")
+
+    override fun previousTrack() = queueCommand("previousTrack", "")
 
     override fun next() = queueCommand("next", "")
 
@@ -302,6 +337,15 @@ constructor(
     }
 
     // Publish the session's shuffle traversal before using it for the next queue edit.
+    override fun sleepTimer(minutes: Int?) = queueCommand("timer", (minutes ?: -1).toString())
+
+    private fun readTimer(extras: Bundle) {
+        mutableState.value = mutableState.value.copy(
+            sleepAfterTrack = extras.getBoolean(SLEEP_AFTER_TRACK),
+            sleepDeadlineMs = extras.getLong(SLEEP_DEADLINE),
+        )
+    }
+
     override fun toggleShuffle() = queueCommand("shuffle", "")
 
     override fun cycleRepeat() = command {
@@ -313,10 +357,13 @@ constructor(
             }
     }
 
-    override fun stop() = command {
-        pause()
-        stop()
-        clearMediaItems()
+    override fun stop() {
+        startRequest?.cancel()
+        command {
+            pause()
+            stop()
+            clearMediaItems()
+        }
     }
 
     override fun dismissError() {
@@ -329,28 +376,15 @@ constructor(
 
     private fun publish(rebuildQueue: Boolean = false) {
         val player = controller ?: return
-        val queue =
-            if (rebuildQueue)
-                playbackOrder(player).map { index ->
-                    val item = player.getMediaItemAt(index)
-                    QueueItem(
-                        item.mediaId,
-                        item.mediaMetadata.title?.toString().orEmpty(),
-                        item.mediaMetadata.artist?.toString().orEmpty(),
-                        item.mediaMetadata.artworkUri?.toString(),
-                        item.occurrenceId().ifEmpty { "pending:$index" },
-                        index,
-                        item.mediaMetadata.extras?.getLong("artwork.version") ?: 0,
-                    )
-                }
-            else mutableState.value.queue
+        val previous = mutableState.value.queue
+        val queue = if (rebuildQueue) projectQueue(player, previous) else previous
+        val currentIndex = queue.indexOfFirst { it.sourceIndex == player.currentMediaItemIndex }
         mutableState.value =
             mutableState.value.copy(
                 connected = true,
                 queue = queue,
-                currentIndex =
-                    queue.indexOfFirst { it.sourceIndex == player.currentMediaItemIndex },
-                current = queue.firstOrNull { it.sourceIndex == player.currentMediaItemIndex },
+                currentIndex = currentIndex,
+                current = queue.getOrNull(currentIndex),
                 isPlaying = player.isPlaying,
                 playWhenReady = player.playWhenReady && player.playbackState != Player.STATE_ENDED,
                 buffering = player.playbackState == Player.STATE_BUFFERING,
@@ -366,6 +400,30 @@ constructor(
                 shuffle = player.shuffleModeEnabled,
             )
         updatePositionSampling()
+    }
+
+    private fun projectQueue(player: Player, previous: List<QueueItem>): List<QueueItem> {
+        val order = playbackOrder(player)
+        var unchanged = order.size == previous.size
+        val projected = order.mapIndexed { position, index ->
+            val item = player.getMediaItemAt(index)
+            val title = item.mediaMetadata.title?.toString().orEmpty()
+            val artist = item.mediaMetadata.artist?.toString().orEmpty()
+            val artwork = item.mediaMetadata.artworkUri?.toString()
+            val occurrence = item.occurrenceId().ifEmpty { "pending:$index" }
+            val artworkVersion = item.mediaMetadata.extras?.getLong("artwork.version") ?: 0
+            val existing = previous.getOrNull(position)
+            if (existing != null && existing.sourceIndex == index && existing.occurrenceId == occurrence &&
+                existing.id == item.mediaId && existing.title == title && existing.artist == artist &&
+                existing.artworkUri == artwork && existing.artworkVersion == artworkVersion
+            ) {
+                existing
+            } else {
+                unchanged = false
+                QueueItem(item.mediaId, title, artist, artwork, occurrence, index, artworkVersion)
+            }
+        }
+        return if (unchanged) previous else projected
     }
 
     private fun updatePositionSampling() {

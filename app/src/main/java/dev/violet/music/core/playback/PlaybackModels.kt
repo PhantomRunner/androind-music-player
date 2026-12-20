@@ -13,6 +13,9 @@ data class PlayableTrack(
     val uri: String,
     val mimeType: String?,
     val artworkVersion: Long = 0,
+    val replayGainDb: Double? = null,
+    val replayGainPeak: Double? = null,
+    val albumKey: String? = null,
 )
 
 data class QueueItem(
@@ -53,6 +56,8 @@ data class PlaybackUiState(
     val repeat: RepeatMode = RepeatMode.OFF,
     val shuffle: Boolean = false,
     val error: PlaybackError? = null,
+    val sleepDeadlineMs: Long = 0L,
+    val sleepAfterTrack: Boolean = false,
 )
 
 interface PlaybackController {
@@ -66,11 +71,13 @@ interface PlaybackController {
 
     suspend fun play(filter: TrackFilter, trackId: String? = null, shuffle: Boolean = false)
 
-    suspend fun playIds(ids: List<String>, startIndex: Int = 0, shuffle: Boolean = false)
+    suspend fun playIds(ids: List<String>, startIndex: Int? = null, shuffle: Boolean = false)
 
     fun togglePlay()
 
     fun previous()
+
+    fun previousTrack()
 
     fun next()
 
@@ -87,6 +94,9 @@ interface PlaybackController {
     fun moveOccurrence(id: String, target: String)
 
     suspend fun enqueue(ids: List<String>, next: Boolean = false): Int
+
+    /** Null cancels the timer, zero pauses at the end of the current track. */
+    fun sleepTimer(minutes: Int?)
 
     fun toggleShuffle()
 

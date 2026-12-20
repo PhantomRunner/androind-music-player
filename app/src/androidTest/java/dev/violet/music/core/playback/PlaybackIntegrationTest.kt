@@ -1,11 +1,14 @@
 package dev.violet.music.core.playback
 
+import android.content.ComponentName
 import android.content.ContentUris
 import android.content.Intent
 import android.media.session.MediaSessionManager
 import android.os.Build
 import android.provider.MediaStore
 import androidx.lifecycle.Lifecycle
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
 import androidx.room.Room
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -20,11 +23,13 @@ import java.io.FileInputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,6 +39,59 @@ import org.junit.runner.RunWith
 class PlaybackIntegrationTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
+
+    @Test
+    fun sleepAtTrackEndInBackgroundPreservesQueueAndAutoplayExcludesTheSeed() = runBlocking {
+        grantAudio()
+        val fixtures = List(3) { TestAudio.create(context, seconds = 8) }
+        val database = Room.databaseBuilder(context, MusicDatabase::class.java, "violet-catalogue.db")
+            .addMigrations(*dev.violet.music.core.database.ALL_MIGRATIONS).build()
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        val facade = withContext(Dispatchers.Main) {
+            Media3PlaybackController(context, LocalPlayableSourceResolver(context, database)).also { it.acquire() }
+        }
+        try {
+            val writer = RoomCatalogueWriter(database)
+            MediaStoreScanner(context).scan { writer.importBatch(it, "automation") }
+            val ids = fixtures.map {
+                requireNotNull(database.libraryDao().findAsset(MediaStore.VOLUME_EXTERNAL_PRIMARY, ContentUris.parseId(it))).trackId
+            }
+            withContext(Dispatchers.Main) { facade.playIds(ids) }
+            await(facade, "timer start") { it.isPlaying && it.queue.size == 3 && it.durationMs > 0 }
+            withContext(Dispatchers.Main) { facade.sleepTimer(5) }
+            await(facade, "timed pause") { it.sleepDeadlineMs > android.os.SystemClock.elapsedRealtime() }
+            withContext(Dispatchers.Main) { facade.sleepTimer(null) }
+            await(facade, "cancel timer") { it.sleepDeadlineMs == 0L }
+            withContext(Dispatchers.Main) { facade.sleepTimer(0) }
+            await(facade, "end timer") { it.sleepAfterTrack }
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+            withContext(Dispatchers.Main) { facade.seekTo(7_000) }
+            await(facade, "paused in background") { !it.playWhenReady && !it.sleepAfterTrack }
+            assertEquals(ids, facade.state.value.queue.map { it.id })
+            assertEquals(ids.first(), facade.state.value.current?.id)
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+            withContext(Dispatchers.Main) { facade.playIds(ids.take(1)) }
+            await(facade, "single seed") { it.isPlaying && it.queue.size == 1 }
+            withContext(Dispatchers.Main) { facade.seekTo(7_000) }
+            await(facade, "autoplay") { it.isPlaying && it.currentIndex > 0 }
+            val continued = facade.state.value.queue.map { it.id }
+            assertEquals(continued.distinct(), continued)
+            assertEquals(ids.first(), continued.first())
+            val big = List(600) { ids[it % ids.size] }
+            withContext(Dispatchers.Main) { facade.playIds(big, startIndex = 398, shuffle = true) }
+            await(facade, "large shuffle") { !it.loading && it.isPlaying && it.shuffle && it.queue.size == big.size }
+            val queued = facade.state.value.queue
+            assertEquals(398, queued.first().sourceIndex)
+            assertEquals(big, queued.sortedBy { it.sourceIndex }.map { it.id })
+            assertEquals(big.size, queued.distinctBy { it.occurrenceId }.size)
+        } finally {
+            withContext(Dispatchers.Main) { facade.stop(); facade.release() }
+            scenario.close()
+            context.stopService(Intent(context, PlaybackService::class.java))
+            database.close()
+            fixtures.forEach { context.contentResolver.delete(it, null, null) }
+        }
+    }
 
     @Test
     fun shuffleReorderPreservesOccurrenceIdentityPositionAndActualNextItem() = runBlocking {
@@ -69,7 +127,7 @@ class PlaybackIntegrationTest {
                     facade.playIds(listOf(ids[0], ids[0], ids[1], ids[2]))
                 }
                 await(facade, "start") {
-                    it.isPlaying &&
+                    it.isPlaying && !it.shuffle &&
                         it.queue.size == 4 &&
                         it.queue.all { item -> !item.occurrenceId.startsWith("pending:") }
                 }
@@ -111,6 +169,7 @@ class PlaybackIntegrationTest {
                 assertTrue(facade.state.value.shuffle)
                 assertEquals(5, facade.state.value.queue.map { it.occurrenceId }.distinct().size)
                 withContext(Dispatchers.Main) { facade.stop() }
+                await(facade, "clear queue") { it.queue.isEmpty() && !it.isPlaying }
             }
         } finally {
             withContext(Dispatchers.Main) { facade.release() }
@@ -290,10 +349,40 @@ class PlaybackIntegrationTest {
                 }
             facade = reconnected
             await(reconnected) { it.connected && it.isPlaying && it.current?.id == ids[1] }
-            withContext(Dispatchers.Main) { reconnected.removeQueueItem(0) }
-            await(reconnected) { it.queue.size == 1 }
-            withContext(Dispatchers.Main) { reconnected.stop() }
-            await(reconnected) { it.queue.isEmpty() && !it.isPlaying }
+            withContext(Dispatchers.Main) {
+                reconnected.seekTo(4_000)
+                reconnected.togglePlay()
+            }
+            await(reconnected) { !it.playWhenReady && it.positionMs >= 3_500 }
+            val saved = reconnected.state.value
+            val originalSession = connectedSessionToken()
+            withContext(Dispatchers.Main) { reconnected.release() }
+            facade = null
+            scenario.close()
+            scenario = null
+            context.stopService(Intent(context, PlaybackService::class.java))
+            instrumentation.waitForIdleSync()
+
+            scenario = ActivityScenario.launch(MainActivity::class.java)
+            val restored = withContext(Dispatchers.Main) {
+                Media3PlaybackController(context, LocalPlayableSourceResolver(context, database))
+                    .also { it.acquire() }
+            }
+            facade = restored
+            assertNotEquals(originalSession, connectedSessionToken())
+            await(restored, "paused queue restore") {
+                it.connected && it.queue.size == 2 && it.current?.id == ids[1] && it.positionMs >= 3_500
+            }
+            val resumed = restored.state.value
+            assertFalse(resumed.playWhenReady)
+            assertEquals(saved.current?.occurrenceId, resumed.current?.occurrenceId)
+            assertEquals(saved.queue.map { it.occurrenceId }, resumed.queue.map { it.occurrenceId })
+            assertEquals(saved.repeat, resumed.repeat)
+            assertEquals(saved.shuffle, resumed.shuffle)
+            withContext(Dispatchers.Main) { restored.removeQueueItem(0) }
+            await(restored) { it.queue.size == 1 }
+            withContext(Dispatchers.Main) { restored.stop() }
+            await(restored) { it.queue.isEmpty() && !it.isPlaying }
         } finally {
             withContext(Dispatchers.Main) { facade?.release() }
             scenario?.close()
@@ -328,6 +417,16 @@ class PlaybackIntegrationTest {
             scenario.close()
             context.stopService(Intent(context, PlaybackService::class.java))
             database.close()
+        }
+    }
+
+    private suspend fun connectedSessionToken(): SessionToken = withContext(Dispatchers.Main) {
+        val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
+        val controller = MediaController.Builder(context, token).buildAsync().await()
+        try {
+            requireNotNull(controller.connectedToken)
+        } finally {
+            controller.release()
         }
     }
 

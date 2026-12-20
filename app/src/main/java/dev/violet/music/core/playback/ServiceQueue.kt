@@ -32,6 +32,10 @@ class ServiceQueue(
                 player.seekToPrevious()
                 if (player.playerError != null) player.prepare()
             }
+            "previousTrack" -> {
+                player.seekToPreviousMediaItem()
+                if (player.playerError != null) player.prepare()
+            }
             "play" -> {
                 val index = index(id)
                 if (index < 0) return SessionResult(SessionError.ERROR_BAD_VALUE)
