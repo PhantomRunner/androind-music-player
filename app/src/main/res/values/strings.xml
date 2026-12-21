@@ -11,9 +11,9 @@
     <string name="history_empty">Your listening story starts here</string>
     <string name="history_empty_description">Play music to build your history. A play counts after 30 seconds or half the track, whichever is shorter.</string>
     <string name="listening_stats">Listening stats</string>
-    <string name="total_plays">%1$d qualified plays</string>
+    <string name="total_plays">Qualified plays · %1$d</string>
     <string name="total_listening">Total listening time · %1$s</string>
-    <string name="ranked_listening">%1$d qualified plays · %2$s listened</string>
+    <string name="ranked_listening">Qualified plays · %1$d  /  Time · %2$s</string>
     <string name="daily_activity">Daily listening activity</string>
     <string name="listening_over_time">Listening over time</string>
     <string name="activity_chart">Listening duration chart. Exact values follow.</string>
@@ -52,7 +52,7 @@
     <string name="edit_artists">Correct artist credits</string>
     <string name="track_artists">Track artists</string>
     <string name="album_artists">Album artists</string>
-    <string name="artist_correction_hint">One artist per line. These changes stay in Violet and never edit audio tags.</string>
+    <string name="artist_correction_hint">One artist per line. These changes stay in Crimson Music and never edit audio tags.</string>
     <string name="reset_credits">Reset to automatic credits</string>
     <string name="credit_metadata">Metadata</string>
     <string name="credit_inferred">Inferred</string>
@@ -62,17 +62,19 @@
     <string name="select_playlist_tracks">Select playlist tracks</string>
     <string name="select_all">Select all</string>
     <string name="deselect_all">Deselect all</string>
-    <string name="selected_count">%1$d selected</string>
+    <plurals name="selected_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
     <string name="select_track">Select %1$s</string>
-    <string name="bulk_running">Updating collection… %1$d processed</string>
-    <string name="bulk_finished">%1$d updated · %2$d skipped</string>
+    <string name="bulk_running">Updating collection…  %1$d</string>
+    <string name="bulk_finished">Updated · %1$d  /  Skipped · %2$d</string>
     <string name="remove_selected">Remove selected tracks</string>
     <string name="remove_selected_confirm">Remove selected entries from this playlist? Your audio and favourites stay saved.</string>
     <string name="choose_cover">Choose cover image</string>
     <string name="remove_cover">Remove custom cover</string>
     <string name="apply_cover">Apply cover</string>
     <string name="cover_preview">Playlist cover preview</string>
-    <string name="cover_error">The cover could not be saved. Your previous cover is unchanged.</string>
     <string name="drag_queue">Drag to reorder %1$s</string>
     <string name="queue_shuffle_hint">Shuffle is on. This is the actual playback order; moving a track keeps shuffle on.</string>
     <string name="currently_playing">Currently playing</string>
@@ -83,7 +85,7 @@
     <string name="queue_track_actions">Track actions</string>
     <string name="music_format">Audio format · %1$s</string>
     <string name="duration_label">Duration · %1$s</string>
-    <string name="app_name">Violet Music</string>
+    <string name="app_name">Crimson Music</string>
     <string name="home">Home</string>
     <string name="search">Search</string>
     <string name="library">Library</string>
@@ -110,7 +112,7 @@
     </plurals>
     <string name="unavailable">Unavailable on this device</string>
     <string name="permission_title">Bring your music in</string>
-    <string name="permission_description">Allow read-only access to audio so Violet can find your music. Your files stay on your device. Saved catalogue entries remain if you decline.</string>
+    <string name="permission_description">Allow read-only access to audio so Crimson Music can find your music. Your files stay on your device. Saved catalogue entries remain if you decline.</string>
     <string name="grant_access">Allow music access</string>
     <string name="android_settings">Android settings</string>
     <string name="permission_granted">Audio access is allowed</string>
@@ -123,7 +125,7 @@
     <string name="scan_error">The scan could not finish. Your saved catalogue is safe. Try again when your storage is available.</string>
     <string name="retry">Try again</string>
     <string name="empty_title">Your collection starts here</string>
-    <string name="empty_description">Put music on your device, allow audio access, then scan. Violet reads music listed by Android’s media library.</string>
+    <string name="empty_description">Add music files to this device, then refresh your library.</string>
     <string name="search_hint">Search your music</string>
     <string name="search_browse">Browse your library</string>
     <string name="recent_searches">Recent searches</string>
@@ -143,8 +145,7 @@
         <item quantity="one">%1$d saved track is currently unavailable. Reconnect storage and scan to restore access.</item>
         <item quantity="other">%1$d saved tracks are currently unavailable. Reconnect storage and scan to restore access.</item>
     </plurals>
-    <string name="theme_title">Midnight Violet</string>
-    <string name="theme_description">A quiet dark theme, with a violet accent.</string>
+    <string name="theme_title">Theme</string>
     <string name="about_title">Made for your own music</string>
     <string name="about_description">Your offline music player. No account or uploads. Listening history and statistics stay on this device.</string>
     <string name="play">Play</string>
@@ -197,12 +198,10 @@
     </plurals>
     <string name="skip_playlist_duplicates">Skip duplicates</string>
     <string name="allow_playlist_duplicates">Add with duplicates</string>
-    <string name="playlist_add_finished">%1$d added · %2$d duplicates skipped</string>
-    <string name="playlist_add_finished_with_missing">%1$d added · %2$d duplicates skipped · %3$d missing</string>
+    <string name="playlist_add_finished">Added · %1$d  /  Duplicates skipped · %2$d</string>
+    <string name="playlist_add_finished_with_missing">Added · %1$d  /  Duplicates skipped · %2$d  /  Missing · %3$d</string>
     <string name="add_selected_tracks">Add selected (%1$d)</string>
     <string name="empty_playlist">Make room for your favourites</string>
-    <string name="empty_playlists_title">A collection for every mood</string>
-    <string name="empty_playlists_description">Create a playlist, then add tracks from your library or search.</string>
     <string name="empty_favourites_title">Keep your favourites close</string>
     <string name="empty_favourites_description">Open a track’s options and add it to Favourites.</string>
     <string name="add_favourite">Add to Favourites</string>
@@ -214,5 +213,5 @@
     <string name="remove_from_playlist">Remove from playlist</string>
     <string name="collection_error">Your collection could not be updated. Please try again.</string>
     <string name="privacy_title">On this device</string>
-    <string name="privacy_description">Your music stays yours. Violet does not move files, change tags or copy audio into its catalogue.</string>
+    <string name="privacy_description">Your music stays yours. Crimson Music does not move files, change tags or copy audio into its catalogue.</string>
 </resources>

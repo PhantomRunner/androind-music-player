@@ -32,6 +32,7 @@ constructor(
     private val library: LibraryRepository,
     private val artists: dev.violet.music.core.data.ArtistRepository,
     colors: dev.violet.music.core.data.ArtworkColorRepository,
+    private val radio: dev.violet.music.core.data.LocalRadioRepository,
 ) : ViewModel() {
     val uiState = controller.state
     val currentTrack =
@@ -54,7 +55,7 @@ constructor(
                     emit(colors.color(track?.artworkUri, track?.artworkVersion ?: 0))
                 }
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0xFF101116.toInt())
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     fun trackMenu(id: String, onTrack: (dev.violet.music.core.model.Track) -> Unit) {
         viewModelScope.launch { library.observeTrack(id).first()?.let(onTrack) }
@@ -86,6 +87,28 @@ constructor(
         request = viewModelScope.launch { controller.playIds(ids, startIndex) }
     }
 
+    fun playTrackIds(ids: List<String>) {
+        request?.cancel()
+        request = viewModelScope.launch { controller.playIds(ids) }
+    }
+
+    fun playRadioFromTrack(id: String) = playRadio { radio.forTrack(id) }
+
+    fun playRadioFromArtist(id: String) = playRadio { radio.forArtist(id) }
+
+    private fun playRadio(load: suspend () -> List<String>) {
+        request?.cancel()
+        request = viewModelScope.launch {
+            try {
+                controller.playIds(load())
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                controller.reportError(PlaybackError.PLAYBACK)
+            }
+        }
+    }
+
     fun playPlaylist(
         id: String,
         entryId: String? = null,
@@ -97,9 +120,8 @@ constructor(
             viewModelScope.launch {
                 try {
                     val queue = collections.queue(id, filter)
-                    val index =
-                        if (entryId == null) 0 else queue.indexOfFirst { it.entryId == entryId }
-                    if (index < 0) {
+                    val index = entryId?.let { requested -> queue.indexOfFirst { it.entryId == requested } }
+                    if (index == -1) {
                         controller.reportError(PlaybackError.UNAVAILABLE)
                         return@launch
                     }

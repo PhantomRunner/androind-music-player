@@ -140,6 +140,25 @@ constructor(
         onCreated(repository.create(name))
     }
 
+    fun saveQueue(snapshot: List<dev.violet.music.core.playback.QueueItem>, playlistId: String?, name: String = "") {
+        if (snapshot.isEmpty() || mutableAddition.value.pending || mutableAddition.value.completion != null) return
+        mutableAddition.value = PlaylistAddUiState(working = true)
+        edit {
+            try {
+                val items = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    snapshot.map { PlaylistAddItem(it.occurrenceId, it.id) }
+                }
+                if (playlistId != null) add(playlistId, items, null)
+                else {
+                    val result = repository.createFromQueue(name, items)
+                    mutableAddition.value = PlaylistAddUiState(completion = PlaylistAddCompletion(result, null))
+                }
+            } finally {
+                if (addRequest == null && mutableAddition.value.working) mutableAddition.value = PlaylistAddUiState()
+            }
+        }
+    }
+
     fun rename(id: String, name: String) = edit { repository.rename(id, name) }
 
     fun delete(id: String, onDeleted: () -> Unit) = edit {

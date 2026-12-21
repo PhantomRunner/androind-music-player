@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.violet.music.R
+import dev.violet.music.core.ui.displayMetadata
 import dev.violet.music.core.playback.PlaybackController
 import dev.violet.music.core.playback.PlaybackUiState
 import dev.violet.music.core.ui.Artwork
@@ -25,10 +26,15 @@ import dev.violet.music.core.ui.PlaybackIcons
 fun MiniPlayer(state: PlaybackUiState, controller: PlaybackController, tint: Int, onOpen: () -> Unit) {
     val current = state.current ?: return
     val colors = MaterialTheme.colorScheme
+    val wrap = state.repeat == dev.violet.music.core.playback.RepeatMode.ALL && state.queue.size > 1
+    val canNext = state.connected && (wrap || state.currentIndex in 0 until state.queue.lastIndex)
+    val canPrevious = state.connected && (wrap || state.currentIndex > 0)
     Surface(
         onClick = onOpen,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
-        color = lerp(colors.surfaceVariant, Color(tint), 0.52f),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+            .swipeTracks(current.occurrenceId, canPrevious, canNext,
+                androidx.compose.ui.platform.LocalLayoutDirection.current, controller),
+        color = if (tint == 0) colors.surface else lerp(colors.surface, Color(tint), 0.25f),
         shape = MaterialTheme.shapes.large,
     ) {
         Column {
@@ -36,16 +42,16 @@ fun MiniPlayer(state: PlaybackUiState, controller: PlaybackController, tint: Int
                 Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 8.dp, end = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Artwork(current.artworkUri, 42.dp, revision = current.artworkVersion)
+                Artwork(current.artworkUri, size = 42.dp, revision = current.artworkVersion)
                 Column(Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 6.dp)) {
                     Text(
-                        current.title,
+                        current.title.displayMetadata(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
-                        current.artist,
+                        current.artist.displayMetadata(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodySmall,
@@ -58,7 +64,7 @@ fun MiniPlayer(state: PlaybackUiState, controller: PlaybackController, tint: Int
                         stringResource(if (state.playWhenReady) R.string.pause else R.string.play),
                     )
                 }
-                IconButton(onClick = controller::next, enabled = state.connected) {
+                IconButton(onClick = controller::next, enabled = canNext) {
                     Icon(PlaybackIcons.Next, stringResource(R.string.next))
                 }
             }

@@ -1,5 +1,7 @@
 package dev.violet.music.feature.library
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.material3.*
@@ -11,26 +13,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
-import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import dev.violet.music.R
+import dev.violet.music.core.data.FAVOURITES_PIN
 import dev.violet.music.core.model.*
 import dev.violet.music.core.model.DisplayMode
 import dev.violet.music.core.ui.*
 import dev.violet.music.core.ui.theme.VioletLayout
 import dev.violet.music.feature.collection.PlaylistRow
 import dev.violet.music.feature.selection.SelectionSourceEffect
-import kotlinx.coroutines.flow.Flow
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LibraryScreen(
     state: LibraryUiState,
-    tracks: Flow<PagingData<Track>>,
-    albums: Flow<PagingData<AlbumSummary>>,
-    artists: Flow<PagingData<ArtistSummary>>,
-    playlists: Flow<PagingData<PlaylistSummary>>,
+    library: LibraryViewModel,
     onAlbum: (AlbumSummary) -> Unit,
     onArtist: (ArtistSummary) -> Unit,
     onPlaylist: (PlaylistSummary) -> Unit,
@@ -38,49 +36,67 @@ fun LibraryScreen(
     onPermission: () -> Unit,
     onSettings: () -> Unit,
     onRefresh: () -> Unit,
-    onPlay: (Track) -> Unit,
-    onPlayAll: (Boolean) -> Unit,
-    onMenu: (Track) -> Unit,
+    onPlay: (Track, TrackFilter) -> Unit,
+    onPlayAll: (Boolean, TrackFilter) -> Unit,
+    onMenu: (Track, TrackFilter) -> Unit,
     onCategory: (LibraryCategory) -> Unit,
     onQuery: (String) -> Unit,
     onMode: (DisplayMode) -> Unit,
     onSort: (String) -> Unit,
+    onExplore: (String) -> Unit,
     selection: dev.violet.music.feature.selection.SelectionViewModel? = null,
     collections: dev.violet.music.feature.collection.CollectionViewModel? = null,
 ) {
-    val trackItems = tracks.collectAsLazyPagingItems()
-    val albumItems = albums.collectAsLazyPagingItems()
-    val artistItems = artists.collectAsLazyPagingItems()
-    val playlistItems = playlists.collectAsLazyPagingItems()
+    val filter = state.libraryFilter
+    val query = filter.query
     val category = state.category
     val mode = state.preferences.mode(category)
+    val pins by library.pins.collectAsStateWithLifecycle()
+    val albumSort = state.preferences.summarySort(LibraryCategory.ALBUMS)
+    val artistSort = state.preferences.summarySort(LibraryCategory.ARTISTS)
+    val playlistSort = state.preferences.summarySort(LibraryCategory.PLAYLISTS)
+    val trackItems = remember(category, library, filter) {
+        if (category == LibraryCategory.ALL || category == LibraryCategory.TRACKS) library.tracks(filter)
+        else kotlinx.coroutines.flow.flowOf(androidx.paging.PagingData.empty())
+    }.collectAsLazyPagingItems()
+    val albumItems = remember(category, library, query, albumSort) {
+        if (category == LibraryCategory.ALL || category == LibraryCategory.ALBUMS) library.albums(query, albumSort)
+        else kotlinx.coroutines.flow.flowOf(androidx.paging.PagingData.empty())
+    }.collectAsLazyPagingItems()
+    val artistItems = remember(category, library, query, artistSort) {
+        if (category == LibraryCategory.ALL || category == LibraryCategory.ARTISTS) library.artists(query, artistSort)
+        else kotlinx.coroutines.flow.flowOf(androidx.paging.PagingData.empty())
+    }.collectAsLazyPagingItems()
+    val playlistItems = remember(category, library, query, playlistSort) {
+        if (category == LibraryCategory.ALL || category == LibraryCategory.PLAYLISTS) library.playlists(query, playlistSort)
+        else kotlinx.coroutines.flow.flowOf(androidx.paging.PagingData.empty())
+    }.collectAsLazyPagingItems()
     val favouritesLabel = stringResource(R.string.favourites)
     val mostLabel = stringResource(R.string.most_played)
+    val searchKey = remember(query) { catalogueSearchKey(query) }
+    val showFavourites = catalogueSearchKey(favouritesLabel).contains(searchKey)
+    val showMostPlayed = catalogueSearchKey(mostLabel).contains(searchKey)
     val holder = rememberSaveableStateHolder()
+    val selectionSource = SelectionSource("library", filter)
     val selectionState =
         selection?.uiState?.collectAsStateWithLifecycle()?.value
             ?: dev.violet.music.feature.selection.SelectionUiState()
     fun toggle(track: Track) {
-        selection?.toggle(SelectedTrack(track.id, track.id, track.availability == "LOCAL"))
+        selection?.toggle(
+            SelectedTrack(track.id, track.id, track.availability == "LOCAL"),
+            expectedSource = selectionSource,
+        )
     }
     val canSelect = category == LibraryCategory.ALL || category == LibraryCategory.TRACKS
-    val selectionSource = SelectionSource(
-        "library",
-        TrackFilter(
-            query = state.libraryQuery,
-            sort = state.preferences.trackSort(),
-            periodStart = state.preferences.period.start(),
-        ),
-    )
     if (canSelect && selection != null) {
         SelectionSourceEffect(selection, selectionSource)
     }
     holder.SaveableStateProvider(category.name) {
         val scroll = rememberLazyGridState()
-        var previousQuery by rememberSaveable { mutableStateOf(state.libraryQuery) }
-        LaunchedEffect(state.libraryQuery) {
-            if (previousQuery != state.libraryQuery) {
-                previousQuery = state.libraryQuery
+        var previousQuery by rememberSaveable { mutableStateOf(query) }
+        LaunchedEffect(query) {
+            if (previousQuery != query) {
+                previousQuery = query
                 scroll.requestScrollToItem(0)
             }
         }
@@ -95,9 +111,9 @@ fun LibraryScreen(
         ) {
             item("browse-controls", span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         LibraryCategory.entries.forEach { value ->
                             FilterChip(
@@ -106,6 +122,19 @@ fun LibraryScreen(
                                 label = { Text(stringResource(value.label())) },
                                 modifier = Modifier.heightIn(min = 48.dp),
                             )
+                        }
+                    }
+                    if (category == LibraryCategory.ALL && query.isEmpty()) {
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (section in BrowseSection.entries) {
+                                FilledTonalButton(onClick = { onExplore(section.name) }) {
+                                    Text(stringResource(section.title))
+                                }
+                            }
+                        }
+                    } else if (category == LibraryCategory.PLAYLISTS) {
+                        TextButton(onClick = { onExplore(BrowseSection.SMART.name) }) {
+                            Text(stringResource(R.string.smart_lists))
                         }
                     }
                     CatalogueSearchField(state.libraryQuery, onQuery, stringResource(R.string.library_search))
@@ -127,7 +156,12 @@ fun LibraryScreen(
                     }
                 }
             }
-            if (selection != null && collections != null && canSelect)
+            libraryNotices(state, onPermission, onSettings, onRefresh)
+            if (state.libraryQuery.trim() != query) {
+                item("query-pending", span = { GridItemSpan(maxLineSpan) }) { LoadingState() }
+                return@LazyVerticalGrid
+            }
+            if (selection != null && collections != null && canSelect && selectionState.source == selectionSource)
                 item("selection", span = { GridItemSpan(maxLineSpan) }) {
                     dev.violet.music.feature.selection.SelectionToolbar(
                         selection,
@@ -136,25 +170,47 @@ fun LibraryScreen(
                         managesSource = false,
                     )
                 }
-            libraryNotices(state, onPermission, onSettings, onRefresh)
             if (category == LibraryCategory.ALL || category == LibraryCategory.PLAYLISTS) {
-                if (
-                    state.libraryQuery.isBlank() ||
-                        favouritesLabel.contains(state.libraryQuery, ignoreCase = true)
-                )
-                    item("favourites") {
-                        CollectionShortcut(favouritesLabel, PlaybackIcons.Heart, { onCollection("favourites") })
+                val pinnedKeys = pins.ids.filter { it == FAVOURITES_PIN || it in pins.playlists }
+                if (query.isBlank() && pinnedKeys.isNotEmpty()) {
+                    item("pinned-heading", span = { GridItemSpan(maxLineSpan) }) {
+                        SectionTitle(stringResource(R.string.pinned_collections))
                     }
-                if (
-                    state.libraryQuery.isBlank() ||
-                        mostLabel.contains(state.libraryQuery, ignoreCase = true)
-                )
+                    items(pinnedKeys, key = { "pinned:$it" }) { id ->
+                        val playlist = pins.playlists[id]
+                        CollectionPin(
+                            playlist?.name ?: favouritesLabel,
+                            pinned = true,
+                            grid = playlist != null && mode == DisplayMode.GRID,
+                            onPin = { library.pin(id, it) },
+                        ) {
+                            if (playlist == null)
+                                CollectionShortcut(favouritesLabel, PlaybackIcons.Heart, { onCollection("favourites") },
+                                compact = mode == DisplayMode.GRID)
+                            else if (mode == DisplayMode.GRID) PlaylistCard(playlist) { onPlaylist(playlist) }
+                            else PlaylistRow(playlist) { onPlaylist(playlist) }
+                        }
+                    }
+                }
+                if (showFavourites && (query.isNotEmpty() || FAVOURITES_PIN !in pinnedKeys))
+                    item("favourites") {
+                        CollectionPin(
+                            favouritesLabel,
+                            pinned = FAVOURITES_PIN in pinnedKeys,
+                            grid = false,
+                            onPin = { library.pin(FAVOURITES_PIN, it) },
+                        ) {
+                            CollectionShortcut(favouritesLabel, PlaybackIcons.Heart, { onCollection("favourites") },
+                                compact = mode == DisplayMode.GRID)
+                        }
+                    }
+                if (showMostPlayed)
                     item("most") {
                         CollectionShortcut(
                             mostLabel,
                             PlaybackIcons.Repeat,
                             { onCollection("most") },
-                            detail = stringResource(R.string.generated_playlist),
+                            detail = if (mode == DisplayMode.GRID) null else stringResource(R.string.generated_playlist),
                         )
                     }
                 if (category == LibraryCategory.ALL)
@@ -163,14 +219,30 @@ fun LibraryScreen(
                             onCategory(LibraryCategory.PLAYLISTS)
                         }
                     }
+                val previewIndices = if (category == LibraryCategory.ALL) {
+                    val snapshot = playlistItems.itemSnapshotList
+                    snapshot.items.indices.asSequence().filter { index ->
+                        query.isNotEmpty() || snapshot.items[index].id !in pinnedKeys
+                    }.take(4).map { it + snapshot.placeholdersBefore }.toList()
+                } else null
+                val playlistKey = playlistItems.itemKey { "playlist:${it.id}" }
                 items(
-                    if (category == LibraryCategory.ALL) minOf(4, playlistItems.itemCount)
-                    else playlistItems.itemCount,
-                    key = playlistItems.itemKey { "playlist:${it.id}" },
-                ) { i ->
-                    playlistItems[i]?.let {
-                        if (mode == DisplayMode.GRID) PlaylistCard(it) { onPlaylist(it) }
-                        else PlaylistRow(it) { onPlaylist(it) }
+                    previewIndices?.size ?: playlistItems.itemCount,
+                    key = { playlistKey(previewIndices?.get(it) ?: it) },
+                ) { index ->
+                    val i = previewIndices?.get(index) ?: index
+                    playlistItems[i]?.let { playlist ->
+                        if (query.isNotEmpty() || playlist.id !in pins.playlists) {
+                            CollectionPin(
+                                playlist.name,
+                                pinned = playlist.id in pinnedKeys,
+                                grid = mode == DisplayMode.GRID,
+                                onPin = { library.pin(playlist.id, it) },
+                            ) {
+                                if (mode == DisplayMode.GRID) PlaylistCard(playlist) { onPlaylist(playlist) }
+                                else PlaylistRow(playlist) { onPlaylist(playlist) }
+                            }
+                        }
                     }
                 }
             }
@@ -223,13 +295,13 @@ fun LibraryScreen(
                             horizontalArrangement = Arrangement.spacedBy(VioletLayout.itemSpacing)
                         ) {
                             Button(
-                                onClick = { onPlayAll(false) },
+                                onClick = { onPlayAll(false, filter) },
                                 enabled = state.hasPermission && trackItems.itemCount > 0,
                             ) {
                                 Text(stringResource(R.string.play_all))
                             }
                             OutlinedButton(
-                                onClick = { onPlayAll(true) },
+                                onClick = { onPlayAll(true, filter) },
                                 enabled = state.hasPermission && trackItems.itemCount > 0,
                             ) {
                                 Text(stringResource(R.string.shuffle))
@@ -242,70 +314,67 @@ fun LibraryScreen(
                     key = trackItems.itemKey { "track:${it.id}" },
                 ) { i ->
                     trackItems[i]?.let { track ->
-                        val play = { if (selectionState.active) toggle(track) else onPlay(track) }
+                        val selecting = selectionState.active && selectionState.source == selectionSource
+                        val play = { if (selecting) toggle(track) else onPlay(track, filter) }
                         if (mode == DisplayMode.GRID)
                             TrackCard(
                                 track,
-                                { onMenu(track) },
+                                { onMenu(track, filter) },
                                 play,
                                 onLongClick = { toggle(track) },
                                 selected = track.id in selectionState.selected,
-                                selecting = selectionState.active,
+                                selecting = selecting,
                             )
                         else
                             TrackRow(
                                 track,
-                                onMenu = { onMenu(track) },
+                                onMenu = { onMenu(track, filter) },
                                 onLongClick = { toggle(track) },
                                 selected = track.id in selectionState.selected,
-                                selecting = selectionState.active,
+                                selecting = selecting,
                                 onPlay = play,
                             )
                     }
                 }
             }
-            val load =
+            val visiblePages =
                 when (category) {
-                    LibraryCategory.ARTISTS -> artistItems.loadState
-                    LibraryCategory.ALBUMS -> albumItems.loadState
-                    LibraryCategory.PLAYLISTS -> playlistItems.loadState
-                    else -> trackItems.loadState
+                    LibraryCategory.ARTISTS -> listOf(artistItems)
+                    LibraryCategory.ALBUMS -> listOf(albumItems)
+                    LibraryCategory.PLAYLISTS -> listOf(playlistItems)
+                    LibraryCategory.TRACKS -> listOf(trackItems)
+                    LibraryCategory.ALL -> listOf(trackItems, albumItems, artistItems, playlistItems)
                 }
-            if (load.refresh is LoadState.Loading || load.append is LoadState.Loading)
+            val loading = visiblePages.any {
+                it.loadState.refresh is LoadState.Loading || it.loadState.append is LoadState.Loading
+            }
+            val failed = visiblePages.filter { it.loadState.hasError }
+            if (loading)
                 item("loading", span = { GridItemSpan(maxLineSpan) }) { LoadingState() }
-            if (load.hasError)
+            if (failed.isNotEmpty())
                 item("error", span = { GridItemSpan(maxLineSpan) }) {
                     MessageCard(
                         stringResource(R.string.library),
                         stringResource(R.string.load_error),
                         stringResource(R.string.retry),
                     ) {
-                        trackItems.retry()
-                        albumItems.retry()
-                        artistItems.retry()
-                        playlistItems.retry()
+                        failed.forEach { it.retry() }
                     }
                 }
-            val count =
-                when (category) {
-                    LibraryCategory.ARTISTS -> artistItems.itemCount
-                    LibraryCategory.ALBUMS -> albumItems.itemCount
-                    LibraryCategory.PLAYLISTS -> playlistItems.itemCount
-                    else -> trackItems.itemCount
-                }
-            if (
-                count == 0 &&
-                    load.refresh is LoadState.NotLoading &&
-                    category != LibraryCategory.PLAYLISTS
-            )
+            val collectionShortcutMatches =
+                category in listOf(LibraryCategory.ALL, LibraryCategory.PLAYLISTS) &&
+                    query.isNotEmpty() && (showFavourites || showMostPlayed)
+            val empty = visiblePages.all { it.itemCount == 0 } && !collectionShortcutMatches
+            if (empty && !loading && failed.isEmpty() &&
+                (category != LibraryCategory.PLAYLISTS || query.isNotEmpty()))
                 item("empty", span = { GridItemSpan(maxLineSpan) }) {
                     MessageCard(
                         stringResource(
-                            if (state.libraryQuery.isBlank()) R.string.empty_title
+                            if (query.isBlank()) R.string.empty_title
                             else R.string.search_empty
                         ),
                         stringResource(
-                            if (state.libraryQuery.isBlank()) R.string.empty_description
+                            if (query.isBlank()) R.string.empty_description
                             else R.string.search_empty_description
                         ),
                     )

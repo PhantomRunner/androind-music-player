@@ -1,5 +1,19 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#101116" android:pathData="M0,0h108v108h-108z" />
-    <path android:fillColor="#A78BFA" android:pathData="M28,30h12l14,38l14,-38h12l-21,50h-10z" />
-    <path android:fillColor="#7764D8" android:pathData="M49,20h10v10h-10z" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp" android:height="96dp" android:viewportWidth="96" android:viewportHeight="96">
+    <!-- The Observer. Faceted cowl, floating crown of thorns and slit pupil. -->
+    <path android:fillColor="#940217" android:pathData="M9,22Q12,9 48,9Q84,9 87,22Q84,34 48,34Q12,34 9,22ZM15,22Q19,29 48,29Q77,29 81,22Q76,14 48,14Q20,14 15,22Z" android:fillType="evenOdd"/>
+    <path android:fillColor="#FF4658" android:pathData="M45,12L48,1L51,13L48,17ZM23,15L19,5L29,12L28,19ZM10,24L2,16L15,19L19,23ZM67,12L77,5L73,15L68,19ZM81,19L94,16L86,24L77,23ZM12,26L7,33L21,29ZM75,29L89,33L84,26Z"/>
+    <path android:fillColor="#46040E" android:pathData="M5,58L48,19L91,58L48,91Z"/>
+    <path android:fillColor="#940217" android:pathData="M5,58L48,19L48,44Z"/>
+    <path android:fillColor="#FF4658" android:pathData="M5,58L48,19L18,51L36,47Z"/>
+    <path android:fillColor="#B47E77" android:pathData="M48,19L91,58L78,51Z"/>
+    <path android:fillColor="#090402" android:pathData="M5,58L48,44L91,58L48,91Z"/>
+    <path android:fillColor="#940217" android:pathData="M5,58L48,86L91,58L48,92Z"/>
+    <group android:name="eye" android:pivotX="48" android:pivotY="60">
+        <path android:fillColor="#F2E3DB" android:pathData="M17,58Q48,42 79,58Q48,83 17,58Z"/>
+        <path android:fillColor="#B47E77" android:pathData="M17,58Q48,42 79,58L68,56Q44,51 23,62Z"/>
+        <path android:fillColor="#940217" android:pathData="M36,51Q48,49 60,51Q59,65 48,71Q37,64 36,51Z"/>
+        <path android:fillColor="#FF4658" android:pathData="M36,55L48,68L60,55Q58,67 48,71Q38,66 36,55Z"/>
+        <path android:fillColor="#090402" android:pathData="M44,49L52,49L48,67Z"/>
+    </group>
 </vector>

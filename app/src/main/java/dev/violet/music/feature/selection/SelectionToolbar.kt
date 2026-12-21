@@ -36,7 +36,7 @@ fun SelectionToolbar(
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            stringResource(R.string.selected_count, state.selected.size),
+            androidx.compose.ui.res.pluralStringResource(R.plurals.selected_count, state.selected.size, state.selected.size),
             style = MaterialTheme.typography.titleMedium,
         )
         if (state.loading || addition.working) LinearProgressIndicator(Modifier.fillMaxWidth())

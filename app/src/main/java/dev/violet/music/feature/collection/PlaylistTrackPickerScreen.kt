@@ -84,7 +84,7 @@ fun PlaylistTrackPickerScreen(
                 }
                 item("selection") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.selected_count, state.selected.size))
+                        Text(androidx.compose.ui.res.pluralStringResource(R.plurals.selected_count, state.selected.size, state.selected.size))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = selection::selectAll, enabled = !busy) {
                                 Text(stringResource(R.string.select_all))

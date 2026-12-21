@@ -61,6 +61,7 @@ fun CollectionDialogs(
     onArtist: (String) -> Unit,
     onAlbum: (String, String) -> Unit,
     onCreated: (String) -> Unit,
+    onRadio: (String) -> Unit,
 ) {
     state.menuTrack?.let { snapshot ->
         val live by
@@ -87,6 +88,7 @@ fun CollectionDialogs(
                 },
                 onNext = { close { player.enqueue(listOf(track.id), true) } },
                 onQueue = { close { player.enqueue(listOf(track.id)) } },
+                onRadio = { close { onRadio(track.id) } },
                 onArtist = { close { state.artistTrackId = track.id } },
                 onAlbum = { close { onAlbum(track.albumKey, track.albumTitle) } },
                 onInfo = { close { state.infoTrackId = track.id } },

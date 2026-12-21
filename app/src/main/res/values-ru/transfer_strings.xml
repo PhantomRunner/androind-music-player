@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transfer_title">Перенести плейлисты</string>
+    <string name="transfer_help">Распакуйте архив сервиса и выберите локальные файлы. Для YouTube Music выберите CSV плейлистов вместе с CSV медиатеки. Обычный CSV содержит столбцы title и artist. Столбцы playlist, album и duration_ms необязательны. Для прослушивания скопируйте аудиофайлы на устройство.</string>
+    <string name="transfer_pick">Выбрать файлы выгрузки</string>
+    <string name="transfer_save">Сохранить плейлисты</string>
+    <string name="transfer_done">Готово</string>
+    <string name="transfer_saved">Плейлисты сохранены. Выберите плейлист, чтобы открыть его.</string>
+    <string name="transfer_open_error">Не удалось прочитать файлы. Выберите CSV, M3U8, JSON плейлистов Spotify или CSV из Google Takeout.</string>
+    <string name="transfer_save_error">Не удалось сохранить плейлисты. Попробуйте ещё раз.</string>
+    <string name="transfer_summary">Готово: %1$d · Проверить: %2$d · Отсутствует: %3$d</string>
+    <string name="transfer_unknown_track">Неизвестная запись плейлиста</string>
+    <string name="transfer_ready">Готово к прослушиванию</string>
+    <string name="transfer_missing">Локальный файл отсутствует</string>
+    <string name="transfer_review">Выбрать локальную версию</string>
+    <string name="transfer_chosen">Выбрана версия: %1$s</string>
+    <string name="transfer_choose_later">Выбрать позже</string>
+    <string name="transfer_reconnect">Найти файл на устройстве</string>
+    <string name="transfer_reconnect_help">Выберите версию, которую хотите привязать к этой позиции плейлиста.</string>
+    <string name="transfer_reconnect_search">Поиск локальных треков</string>
+    <string name="transfer_reconnect_error">Не удалось привязать файл. Проверьте доступ к нему и попробуйте ещё раз.</string>
+    <string name="transfer_no_candidates">Совпадений нет. Измените запрос или обновите каталог после добавления файлов.</string>
+    <string name="transfer_link">Привязать файл</string>
+    <string name="transfer_match_again">Повторить поиск недостающих файлов</string>
+    <string name="transfer_new_matches">Новые совпадения: %1$d</string>
+</resources>

@@ -1,7 +1,8 @@
 package dev.violet.music.feature.search
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -12,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -58,8 +58,9 @@ fun SearchScreen(
     val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val isLanding = state.mode == SearchMode.LANDING
     val showingHistory = state.mode == SearchMode.INPUT && state.query.isBlank()
-    val trackSource = SelectionSource("search", TrackFilter(query = state.effectiveQuery))
-    val trackResults = !isLanding && !showingHistory && state.category == SearchCategory.TRACKS
+    val trackSource = SelectionSource("search", searchTrackFilter(state.effectiveQuery))
+    val trackResults = !isLanding && !showingHistory &&
+        state.category in listOf(SearchCategory.ALL, SearchCategory.TRACKS)
 
     fun close() {
         keyboard?.hide()
@@ -163,7 +164,7 @@ private fun BrowseCategories(onBrowse: (SearchCategory) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            for (category in SearchCategory.entries) {
+            for (category in SearchCategory.entries.filterNot { it == SearchCategory.ALL }) {
                 val colors = MaterialTheme.colorScheme
                 Surface(
                     onClick = { onBrowse(category) },
@@ -171,16 +172,12 @@ private fun BrowseCategories(onBrowse: (SearchCategory) -> Unit) {
                     shape = MaterialTheme.shapes.large,
                     color = colors.surface,
                 ) {
-                    Column(
-                        Modifier.fillMaxWidth().heightIn(min = 100.dp)
-                            .background(Brush.linearGradient(listOf(
-                                colors.surfaceVariant,
-                                colors.primaryContainer.copy(alpha = 0.28f + category.ordinal * 0.07f),
-                            )))
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(category.icon, null, tint = colors.primary, modifier = Modifier.size(30.dp))
+                        Icon(category.icon, null, tint = colors.primary, modifier = Modifier.size(24.dp))
                         Text(stringResource(category.label), style = MaterialTheme.typography.titleMedium)
                     }
                 }
@@ -192,7 +189,7 @@ private fun BrowseCategories(onBrowse: (SearchCategory) -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SearchFilters(active: SearchCategory, onSelect: (SearchCategory) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (category in SearchCategory.entries) {
             FilterChip(
                 selected = active == category,
@@ -268,21 +265,27 @@ private fun searchResults(
 ): LazyListScope.() -> Unit {
     val query = state.effectiveQuery
     return when (state.category) {
+        SearchCategory.ALL -> groupedSearchResults(
+            search, query, source, selection, collections, onPlay, onMenu, onAlbum, onArtist, onPlaylist,
+        )
         SearchCategory.TRACKS -> {
             val tracks = remember(query) { search.tracks(query) }.collectAsLazyPagingItems()
             val selected by selection.uiState.collectAsStateWithLifecycle()
-            val filter = TrackFilter(query = query)
+            val filter = requireNotNull(source.filter)
+            val isSelecting = selected.source == source && selected.active
             val content: LazyListScope.() -> Unit = {
-                item("track-selection") {
-                    SelectionToolbar(selection, source, collections, managesSource = false)
+                if (selected.source == source) {
+                    item("track-selection") {
+                        SelectionToolbar(selection, source, collections, managesSource = false)
+                    }
                 }
                 pagedTracks(
                     tracks,
                     emptySearch = query.isNotEmpty(),
                     onMenu = { onMenu(it, filter) },
                     selected = selected.selected.keys,
-                    selecting = selected.active,
-                    onToggle = { selection.toggle(SelectedTrack(it.id, it.id, it.availability == "LOCAL")) },
+                    selecting = isSelecting,
+                    onToggle = { selection.toggle(SelectedTrack(it.id, it.id, it.availability == "LOCAL"), source) },
                     onPlay = {
                         search.submit(query)
                         onPlay(it, filter)
@@ -350,8 +353,9 @@ private fun <T : Any> pagedResults(
     }
 }
 
-private val SearchCategory.label: Int
+internal val SearchCategory.label: Int
     get() = when (this) {
+        SearchCategory.ALL -> R.string.all
         SearchCategory.TRACKS -> R.string.tracks
         SearchCategory.ALBUMS -> R.string.albums
         SearchCategory.ARTISTS -> R.string.artists
@@ -360,6 +364,7 @@ private val SearchCategory.label: Int
 
 private val SearchCategory.icon
     get() = when (this) {
+        SearchCategory.ALL -> VioletIcons.Search
         SearchCategory.TRACKS -> VioletIcons.Music
         SearchCategory.ALBUMS -> VioletIcons.Album
         SearchCategory.ARTISTS -> VioletIcons.Artist

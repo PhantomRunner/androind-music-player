@@ -123,7 +123,7 @@ private fun RankedRow(item: RankedListening, onClick: () -> Unit) {
         color = MaterialTheme.colorScheme.surface,
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Text(item.name, style = MaterialTheme.typography.titleMedium)
+            Text(item.name.displayMetadata(), style = MaterialTheme.typography.titleMedium)
             Text(
                 stringResource(
                     R.string.ranked_listening,
@@ -139,17 +139,18 @@ private fun RankedRow(item: RankedListening, onClick: () -> Unit) {
 @Composable
 private fun ActivityChart(values: List<ActivityBucket>) {
     val color = MaterialTheme.colorScheme.primary
+    val rail = MaterialTheme.colorScheme.surface
     val label = stringResource(R.string.activity_chart)
     Canvas(Modifier.fillMaxWidth().height(120.dp).semantics { contentDescription = label }) {
         val maximum = (values.maxOfOrNull { it.listenedMs } ?: 0).coerceAtLeast(1).toFloat()
         val slot = size.width / values.size.coerceAtLeast(1)
         values.forEachIndexed { index, value ->
             val height = size.height * (value.listenedMs / maximum)
-            drawRect(
-                color,
-                Offset(index * slot + slot * 0.15f, size.height - height),
-                Size(slot * 0.7f, height),
-            )
+            val left = index * slot + slot * 0.18f
+            val radius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx())
+            drawRoundRect(rail, Offset(left, 0f), Size(slot * 0.64f, size.height), radius)
+            if (height > 0) drawRoundRect(color, Offset(left, size.height - height),
+                Size(slot * 0.64f, height), radius)
         }
     }
 }

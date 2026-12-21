@@ -59,6 +59,10 @@ fun TransportControls(
             Icon(PlaybackIcons.Previous, stringResource(R.string.previous))
         }
         FilledIconButton(
+            colors = androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ),
             onClick = controller::togglePlay,
             enabled = enabled,
             modifier = Modifier.align(Alignment.CenterVertically).size(if (compact) 52.dp else 68.dp),

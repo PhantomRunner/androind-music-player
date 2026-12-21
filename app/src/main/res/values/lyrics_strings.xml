@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="local_lyrics">Lyrics</string>
+    <string name="choose_lyrics_file">Choose lyrics file</string>
+    <string name="remove_lyrics_file">Clear linked lyrics</string>
+    <string name="lyrics_open_error">Could not read the lyrics file. Choose a UTF-8 or UTF-16 text file.</string>
+    <string name="lyrics_empty">Choose a local .lrc or text file to show lyrics for this track.</string>
+</resources>

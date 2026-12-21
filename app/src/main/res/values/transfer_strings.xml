@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transfer_title">Transfer playlists</string>
+    <string name="transfer_help">Unzip service exports first, then choose the local files. Select the YouTube Music library CSV together with its playlist CSV files. A portable CSV uses title and artist columns, with optional playlist, album and duration_ms columns. Copy your audio files to this device to listen.</string>
+    <string name="transfer_pick">Choose export files</string>
+    <string name="transfer_save">Save playlists</string>
+    <string name="transfer_done">Done</string>
+    <string name="transfer_saved">Playlists saved. Select a playlist to open it.</string>
+    <string name="transfer_open_error">Could not read the files. Choose a supported CSV, M3U8, Spotify playlist JSON, or YouTube Music Takeout CSV.</string>
+    <string name="transfer_save_error">Could not save these playlists. Try again.</string>
+    <string name="transfer_summary">Ready: %1$d · To review: %2$d · Missing: %3$d</string>
+    <string name="transfer_unknown_track">Unknown playlist entry</string>
+    <string name="transfer_ready">Ready to play</string>
+    <string name="transfer_missing">Local file missing</string>
+    <string name="transfer_review">Choose a local version</string>
+    <string name="transfer_chosen">Selected version: %1$s</string>
+    <string name="transfer_choose_later">Choose later</string>
+    <string name="transfer_reconnect">Find local file</string>
+    <string name="transfer_reconnect_help">Choose the version you want to link to this playlist entry.</string>
+    <string name="transfer_reconnect_search">Search local tracks</string>
+    <string name="transfer_reconnect_error">This file could not be linked. Check that the file is available and try again.</string>
+    <string name="transfer_no_candidates">No matching local tracks. Try another search or scan your library after adding files.</string>
+    <string name="transfer_link">Link file</string>
+    <string name="transfer_match_again">Match missing files again</string>
+    <string name="transfer_new_matches">New matches: %1$d</string>
+</resources>

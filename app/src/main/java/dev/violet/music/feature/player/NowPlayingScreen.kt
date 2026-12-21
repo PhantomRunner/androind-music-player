@@ -2,6 +2,7 @@ package dev.violet.music.feature.player
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
@@ -11,24 +12,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.violet.music.R
+import dev.violet.music.core.ui.displayMetadata
 import dev.violet.music.core.model.ArtistCredit
 import dev.violet.music.core.model.Track
 import dev.violet.music.core.playback.PlaybackController
 import dev.violet.music.core.playback.PlaybackUiState
+import dev.violet.music.core.playback.RepeatMode
 import dev.violet.music.core.ui.Artwork
 import dev.violet.music.core.ui.MessageCard
 import dev.violet.music.core.ui.PlaybackIcons
 import dev.violet.music.core.ui.VioletIcons
 import dev.violet.music.core.ui.formatDuration
 import kotlinx.coroutines.flow.StateFlow
+
+internal const val NOW_PLAYING_ARTWORK_TAG = "now-playing-artwork"
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
@@ -42,14 +52,25 @@ fun NowPlayingScreen(
     onArtist: (String) -> Unit,
     credits: StateFlow<List<ArtistCredit>>,
     tint: Int,
+    onLyrics: () -> Unit,
     onQueue: () -> Unit,
 ) {
     val current = state.current
+    val artworkCanSkip = state.connected && state.currentIndex in state.queue.indices
+    val wrapQueue = state.repeat == RepeatMode.ALL && state.queue.size > 1
+    val canSwipePrevious = artworkCanSkip && (state.currentIndex > 0 || wrapQueue)
+    val canSwipeNext = artworkCanSkip && (state.currentIndex < state.queue.lastIndex || wrapQueue)
+    val layoutDirection = LocalLayoutDirection.current
     val details = track?.takeIf { it.id == current?.id }
     val creditsState by credits.collectAsStateWithLifecycle()
     val artists = creditsState.filter { it.role == "TRACK" }
-    val color by animateColorAsState(Color(tint), label = "Artwork background")
     val colors = MaterialTheme.colorScheme
+    val background = if (tint == 0) colors.surface else lerp(colors.surface, Color(tint), 0.32f)
+    val availableHeight = with(androidx.compose.ui.platform.LocalDensity.current) {
+        androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height.toDp()
+    }
+    val coverSize = (availableHeight - 410.dp).coerceIn(144.dp, 420.dp)
+    val color by animateColorAsState(background, label = "Artwork background")
     Column(
         modifier = Modifier.fillMaxSize().background(
             Brush.verticalGradient(listOf(color, colors.background))
@@ -67,7 +88,7 @@ fun NowPlayingScreen(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (!state.connected) {
                 item("connection") {
@@ -87,7 +108,9 @@ fun NowPlayingScreen(
                 item("artwork") {
                     Artwork(
                         current.artworkUri,
-                        modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth().aspectRatio(1f),
+                        modifier = Modifier.widthIn(max = coverSize).fillMaxWidth().aspectRatio(1f)
+                            .testTag(NOW_PLAYING_ARTWORK_TAG)
+                            .swipeTracks(current.occurrenceId, canSwipePrevious, canSwipeNext, layoutDirection, controller),
                         revision = current.artworkVersion,
                     )
                 }
@@ -97,9 +120,9 @@ fun NowPlayingScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text(current.title, style = MaterialTheme.typography.headlineMedium)
+                            Text(current.title.displayMetadata(), style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             if (artists.isEmpty() || details == null) {
-                                Text(current.artist, color = colors.onSurfaceVariant)
+                                Text(current.artist.displayMetadata(), color = colors.onSurfaceVariant)
                             } else {
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     for (artist in artists) {
@@ -107,7 +130,7 @@ fun NowPlayingScreen(
                                             onClick = { onArtist(artist.id) },
                                             contentPadding = PaddingValues(end = 8.dp),
                                         ) {
-                                            Text(artist.name, color = colors.onSurfaceVariant)
+                                            Text(artist.name.displayMetadata(), color = colors.onSurfaceVariant)
                                         }
                                     }
                                 }
@@ -147,13 +170,37 @@ fun NowPlayingScreen(
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.queue))
                         }
-                        TextButton(onClick = controller::stop, enabled = state.connected) {
-                            Text(stringResource(R.string.stop_playback))
-                        }
+                        TextButton(onClick = onLyrics) { Text(stringResource(R.string.local_lyrics)) }
+                        SleepButton(state, controller)
                     }
                 }
             }
         }
+    }
+}
+
+internal fun Modifier.swipeTracks(
+    occurrenceId: String,
+    canSwipePrevious: Boolean,
+    canSwipeNext: Boolean,
+    layoutDirection: LayoutDirection,
+    controller: PlaybackController,
+): Modifier {
+    if (!canSwipePrevious && !canSwipeNext) return this
+    return pointerInput(occurrenceId, canSwipePrevious, canSwipeNext, layoutDirection, controller) {
+        val minimumDistance = 56.dp.toPx()
+        var distance = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { distance = 0f },
+            onDragCancel = { distance = 0f },
+            onDragEnd = {
+                val logicalDistance = if (layoutDirection == LayoutDirection.Ltr) distance else -distance
+                when {
+                    canSwipeNext && logicalDistance <= -minimumDistance -> controller.next()
+                    canSwipePrevious && logicalDistance >= minimumDistance -> controller.previousTrack()
+                }
+            },
+        ) { _, delta -> distance += delta }
     }
 }
 

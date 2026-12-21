@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_title">Резервная копия коллекции</string>
+    <string name="backup_description">Сохраните или восстановите плейлисты, избранное, историю, настройки и обложки. Храните аудиофайлы отдельно.</string>
+    <string name="backup_save">Сохранить копию</string>
+    <string name="backup_open">Выбрать копию</string>
+    <string name="backup_restore">Восстановить коллекцию</string>
+    <string name="backup_summary">Плейлисты: %1$d · Избранное: %2$d · Файлов для привязки: %3$d</string>
+    <string name="backup_merge">Существующие плейлисты и настройки сохранят ваши правки. Недостающие файлы можно привязать позже.</string>
+    <string name="backup_saved">Копия сохранена</string>
+    <string name="backup_restored">Коллекция восстановлена</string>
+    <string name="backup_read_error">Не удалось прочитать файл. Выберите резервную копию Crimson Music.</string>
+    <string name="backup_write_error">Не удалось сохранить копию. Проверьте свободное место и попробуйте снова.</string>
+    <string name="backup_restore_error">Не удалось восстановить коллекцию. Попробуйте снова.</string>
+    <string name="home_find_music">Найти музыку на этом устройстве</string>
+    <string name="home_import_playlists">Перенести плейлисты</string>
+    <string name="home_restore_collection">Восстановить копию</string>
+    <string name="start_local_radio">Запустить локальное радио</string>
+    <string name="local_mixes">Локальные миксы</string>
+    <string name="local_mix_familiar">Избранное и знакомые треки</string>
+    <string name="local_mix_rediscover">Заново открыть медиатеку</string>
+    <string name="normalize_loudness">Выровнять громкость</string>
+    <string name="normalize_loudness_description">Приглушать громкие треки по тегам ReplayGain.</string>
+    <string name="soft_transitions">Мягкие переходы</string>
+    <string name="soft_transitions_description">У совместимых треков громкость плавно снижается на последних 250 мс и нарастает на первых 250 мс без добавления паузы. Переходы между треками одного альбома сохраняются.</string>
+    <string name="theme_midnight_violet">Полуночный фиолетовый</string>
+    <string name="theme_copper_dusk">Медный сумрак</string>
+</resources>

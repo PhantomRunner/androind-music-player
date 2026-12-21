@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.VioletMusic" parent="android:style/Theme.Material.NoActionBar">
+    <color name="observer_black">#090402</color>
+    <style name="Theme.VioletMusic" parent="Theme.CrimsonBase" />
+    <style name="Theme.CrimsonBase" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowBackground">#101116</item>
-        <item name="android:colorAccent">#A78BFA</item>
+        <item name="android:windowBackground">@color/observer_black</item>
+        <item name="android:colorAccent">#FF4658</item>
     </style>
 </resources>

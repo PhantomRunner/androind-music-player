@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_best_match">Best match</string>
+    <string name="pinned_collections">Pinned collections</string>
+    <string name="pin_collection">Pin %1$s</string>
+    <string name="unpin_collection">Unpin %1$s</string>
+</resources>

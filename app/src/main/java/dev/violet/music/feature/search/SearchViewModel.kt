@@ -23,13 +23,13 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-enum class SearchCategory { TRACKS, ALBUMS, ARTISTS, PLAYLISTS }
+enum class SearchCategory { ALL, TRACKS, ALBUMS, ARTISTS, PLAYLISTS }
 
 enum class SearchMode { LANDING, INPUT, BROWSE }
 
 data class SearchUiState(
     val mode: SearchMode = SearchMode.LANDING,
-    val category: SearchCategory = SearchCategory.TRACKS,
+    val category: SearchCategory = SearchCategory.ALL,
     val query: String = "",
     val effectiveQuery: String = "",
     val recent: List<String> = emptyList(),
@@ -44,7 +44,7 @@ class SearchViewModel @Inject constructor(
     private val saved: SavedStateHandle,
 ) : ViewModel() {
     private val mode = saved.getStateFlow("search.mode", SearchMode.LANDING.name)
-    private val category = saved.getStateFlow("search.category", SearchCategory.TRACKS.name)
+    private val category = saved.getStateFlow("search.category", SearchCategory.ALL.name)
     private val query = saved.getStateFlow("search.query", "")
     private val effectiveQuery = query.map(String::trim).distinctUntilChanged().debounce {
         if (it.isEmpty()) 0L else 300L
@@ -66,7 +66,7 @@ class SearchViewModel @Inject constructor(
     )
 
     fun openInput() {
-        select(SearchCategory.TRACKS)
+        select(SearchCategory.ALL)
         saved["search.mode"] = SearchMode.INPUT.name
     }
 
@@ -99,13 +99,13 @@ class SearchViewModel @Inject constructor(
 
     fun clearHistory() = updateHistory { settings.clearSearches() }
 
-    fun tracks(query: String) = library.tracks(TrackFilter(query = query))
+    fun tracks(query: String) = library.tracks(searchTrackFilter(query))
 
-    fun albums(query: String) = library.albums(query)
+    fun albums(query: String) = library.albums(query, relevance = true)
 
-    fun artists(query: String) = library.artists(query)
+    fun artists(query: String) = library.artists(query, relevance = true)
 
-    fun playlists(query: String) = collections.filteredPlaylists(query, SummarySort.NAME_ASC)
+    fun playlists(query: String) = collections.filteredPlaylists(query, SummarySort.NAME_ASC, relevance = true)
 
     private fun updateHistory(write: suspend () -> Unit) {
         viewModelScope.launch {
@@ -119,3 +119,5 @@ class SearchViewModel @Inject constructor(
         }
     }
 }
+
+internal fun searchTrackFilter(query: String) = TrackFilter(query = query, relevance = true)

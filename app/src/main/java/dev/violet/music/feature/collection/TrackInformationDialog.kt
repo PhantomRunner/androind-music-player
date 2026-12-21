@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.violet.music.R
+import dev.violet.music.core.ui.displayMetadata
 import dev.violet.music.core.model.ArtistCredit
 import dev.violet.music.core.model.ArtistRole
 import dev.violet.music.core.ui.Artwork
@@ -128,10 +129,10 @@ fun TrackInformationDialog(id: String, viewModel: CollectionViewModel, onDismiss
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     track?.let { value ->
-                        Artwork(value.artworkUri, 96.dp)
-                        Text(value.title, style = MaterialTheme.typography.titleLarge)
-                        Text(stringResource(R.string.original_credit, value.artistName))
-                        Text(value.albumTitle)
+                        Artwork(value.artworkUri, size = 96.dp)
+                        Text(value.title.displayMetadata(), style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.original_credit, value.artistName.displayMetadata()))
+                        Text(value.albumTitle.displayMetadata())
                         Text(
                             stringResource(
                                 R.string.duration_label,

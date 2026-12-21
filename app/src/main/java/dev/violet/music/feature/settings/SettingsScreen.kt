@@ -3,14 +3,20 @@ package dev.violet.music.feature.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.violet.music.R
 import dev.violet.music.core.media.ScanStatus
+import dev.violet.music.core.model.AppTheme
 import dev.violet.music.core.ui.MessageCard
 import dev.violet.music.core.ui.SectionTitle
 import dev.violet.music.core.ui.libraryNotices
@@ -26,23 +32,19 @@ fun SettingsScreen(
     onSettings: () -> Unit,
     onRefresh: () -> Unit,
     onPeriod: (dev.violet.music.core.model.HistoryPeriod) -> Unit = {},
+    onBackup: () -> Unit = {},
+    onNormalizeLoudness: (Boolean) -> Unit = {},
+    onTheme: (AppTheme) -> Unit = {},
+    onSoftTransitionsEnabled: (Boolean) -> Unit = {},
+    onImport: () -> Unit = {},
+    onAutoplay: (Boolean) -> Unit = {},
     onStats: () -> Unit = {},
 ) {
     LazyColumn(
         contentPadding = PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item("title") { SectionTitle(stringResource(R.string.settings)) }
-        item("history-title") {
-            dev.violet.music.core.ui.SectionTitle(stringResource(R.string.history_period))
-            Text(stringResource(R.string.history_period_description))
-        }
-        item("history-period") {
-            dev.violet.music.core.ui.PeriodSelector(state.preferences.period, onPeriod)
-        }
-        item("stats") {
-            Button(onClick = onStats) { Text(stringResource(R.string.listening_stats)) }
-        }
         libraryNotices(state, onPermission, onSettings, onRefresh)
         item("device") {
             MessageCard(
@@ -96,10 +98,45 @@ fun SettingsScreen(
                     )
                 )
             }
+        item("collection") { SectionTitle(stringResource(R.string.collection_settings)) }
+        item("import") { androidx.compose.material3.OutlinedButton(onClick = onImport) {
+            Text(stringResource(R.string.home_import_playlists))
+        } }
+        item("backup") {
+            Button(onClick = onBackup) { Text(stringResource(R.string.backup_title)) }
+        }
         item("theme") {
-            MessageCard(
-                stringResource(R.string.theme_title),
-                stringResource(R.string.theme_description),
+            ThemePicker(state.preferences.theme, onTheme)
+        }
+        item("history-title") {
+            dev.violet.music.core.ui.SectionTitle(stringResource(R.string.history_period))
+            Text(stringResource(R.string.history_period_description))
+        }
+        item("history-period") {
+            dev.violet.music.core.ui.PeriodSelector(state.preferences.period, onPeriod)
+        }
+        item("stats") {
+            Button(onClick = onStats) { Text(stringResource(R.string.listening_stats)) }
+        }
+        item("playback") { SectionTitle(stringResource(R.string.playback_settings)) }
+        item("autoplay") {
+            AudioSetting(stringResource(R.string.auto_continue), stringResource(R.string.auto_description),
+                state.preferences.autoplay, onAutoplay)
+        }
+        item("loudness") {
+            AudioSetting(
+                title = stringResource(R.string.normalize_loudness),
+                description = stringResource(R.string.normalize_loudness_description),
+                enabled = state.preferences.normalizeLoudness,
+                onChange = onNormalizeLoudness,
+            )
+        }
+        item("soft-transitions") {
+            AudioSetting(
+                title = stringResource(R.string.soft_transitions),
+                description = stringResource(R.string.soft_transitions_description),
+                enabled = state.preferences.softTransitionsEnabled,
+                onChange = onSoftTransitionsEnabled,
             )
         }
         item("privacy") {
@@ -111,8 +148,19 @@ fun SettingsScreen(
         item("about") {
             MessageCard(
                 stringResource(R.string.about_title),
-                stringResource(R.string.about_description),
+                stringResource(R.string.app_name) + " " + dev.violet.music.BuildConfig.VERSION_NAME + " · " + stringResource(R.string.observer_edition) + "\n\n" +
+                    stringResource(R.string.about_description),
             )
         }
     }
+}
+
+@Composable
+private fun AudioSetting(title: String, description: String, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    ListItem(
+        modifier = Modifier.toggleable(value = enabled, role = Role.Switch, onValueChange = onChange),
+        headlineContent = { Text(title) },
+        supportingContent = { Text(description) },
+        trailingContent = { Switch(checked = enabled, onCheckedChange = null) },
+    )
 }

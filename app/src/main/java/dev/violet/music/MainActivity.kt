@@ -12,18 +12,32 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import dev.violet.music.core.media.AudioPermission
+import dev.violet.music.core.media.observeAudioChanges
 import dev.violet.music.core.ui.VioletApp
 import dev.violet.music.core.ui.theme.VioletTheme
+import dev.violet.music.feature.backup.BackupViewModel
 import dev.violet.music.feature.collection.CollectionViewModel
 import dev.violet.music.feature.library.LibraryViewModel
 import dev.violet.music.feature.player.PlayerViewModel
+import dev.violet.music.feature.player.LyricsViewModel
 import dev.violet.music.feature.search.SearchViewModel
+import dev.violet.music.feature.transfer.PlaylistImportViewModel
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -35,29 +49,47 @@ class MainActivity : ComponentActivity() {
     private val statsViewModel: dev.violet.music.feature.stats.StatsViewModel by viewModels()
     private val selectionViewModel: dev.violet.music.feature.selection.SelectionViewModel by
         viewModels()
+    private val playlistImportViewModel: PlaylistImportViewModel by viewModels()
+    private val backupViewModel: BackupViewModel by viewModels()
+    private val lyricsViewModel: LyricsViewModel by viewModels()
+    private val audioAccess = MutableStateFlow(false)
 
+    @OptIn(FlowPreview::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
+        lifecycleScope.launch {
+            audioAccess.collectLatest { granted ->
+                if (granted) observeAudioChanges(applicationContext).debounce(650L)
+                    .catch {
+                        if (it !is SecurityException && it !is IllegalArgumentException) throw it
+                    }
+                    .collect {
+                        lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) }
+                        if (AudioPermission.isGranted(this@MainActivity)) viewModel.reconcileMediaChange()
+                    }
+            }
+        }
         setContent {
             val permissionLauncher =
                 rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-                    viewModel.permissionChecked(AudioPermission.isGranted(this))
+                    updateAudioAccess()
                 }
             val lifecycleOwner = LocalLifecycleOwner.current
             DisposableEffect(lifecycleOwner) {
                 val observer = LifecycleEventObserver { _, event ->
                     if (event == Lifecycle.Event.ON_RESUME) {
-                        viewModel.permissionChecked(AudioPermission.isGranted(this@MainActivity))
+                        updateAudioAccess()
                     }
                 }
                 lifecycleOwner.lifecycle.addObserver(observer)
                 onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
             }
-            VioletTheme {
+            val libraryState by viewModel.uiState.collectAsStateWithLifecycle()
+            VioletTheme(libraryState.preferences.theme) {
                 VioletApp(
                     viewModel = viewModel,
                     searchViewModel = searchViewModel,
@@ -66,6 +98,9 @@ class MainActivity : ComponentActivity() {
                     homeViewModel = homeViewModel,
                     statsViewModel = statsViewModel,
                     selectionViewModel = selectionViewModel,
+                    playlistImportViewModel = playlistImportViewModel,
+                    backupViewModel = backupViewModel,
+                    lyricsViewModel = lyricsViewModel,
                     onPermission = { permissionLauncher.launch(AudioPermission.name) },
                     onAndroidSettings = {
                         startActivity(
@@ -78,5 +113,12 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    private fun updateAudioAccess() {
+        val granted = AudioPermission.isGranted(this)
+        viewModel.permissionChecked(granted)
+        if (granted && !audioAccess.value) playerViewModel.controller.reconnect()
+        audioAccess.value = granted
     }
 }

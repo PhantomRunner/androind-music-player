@@ -20,7 +20,12 @@ data class HomeUiState(
     val recentlyPlayed: List<Track> = emptyList(),
     val recentlyAdded: List<Track> = emptyList(),
     val playlists: List<PlaylistSummary> = emptyList(),
+    val mixes: List<HomeMix> = emptyList(),
 )
+
+enum class HomeMixKind { FAMILIAR, REDISCOVER }
+
+data class HomeMix(val kind: HomeMixKind, val ids: List<String>)
 
 @HiltViewModel
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -53,10 +58,22 @@ constructor(
                     ),
                     library.preview(TrackFilter(sort = TrackSort.NEWEST, limit = 8)),
                     collections.recentPlaylists(),
-                ) { quick, recent, added, playlists ->
-                    HomeUiState(false, false, period, quick, recent, added, playlists)
+                    library.preview(TrackFilter(favouritesOnly = true, limit = 16)),
+                ) { quick, recent, added, playlists, favourites ->
+                    fun candidates(vararg sections: List<Track>) =
+                        sections.flatMap { it }.filter { it.availability == "LOCAL" }
+                            .map { it.id }.distinct()
+                    val familiar = candidates(favourites, quick, recent, added)
+                    val rediscover = candidates(added, recent.asReversed(), quick.asReversed())
+                    val mixes = buildList {
+                        if (familiar.isNotEmpty()) add(HomeMix(HomeMixKind.FAMILIAR, familiar))
+                        if (recent.isNotEmpty() && rediscover.isNotEmpty() && rediscover != familiar)
+                            add(HomeMix(HomeMixKind.REDISCOVER, rediscover))
+                    }
+                    HomeUiState(false, false, period, quick, recent, added, playlists, mixes)
                 }
             }
             .catch { emit(HomeUiState(loading = false, error = true)) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+
 }

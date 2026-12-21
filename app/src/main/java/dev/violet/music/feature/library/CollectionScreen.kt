@@ -18,6 +18,7 @@ import androidx.paging.compose.itemKey
 import dev.violet.music.R
 import dev.violet.music.core.model.Track
 import dev.violet.music.core.ui.SectionTitle
+import dev.violet.music.core.ui.displayMetadata
 import dev.violet.music.core.ui.libraryNotices
 import dev.violet.music.core.ui.pagedTracks
 import kotlinx.coroutines.flow.Flow
@@ -41,6 +42,8 @@ fun CollectionScreen(
     selectionSource: dev.violet.music.core.model.SelectionSource? = null,
     generated: Boolean = false,
     subtitle: String? = null,
+    onRadio: (() -> Unit)? = null,
+    extraContent: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {},
 ) {
     val items = tracks.collectAsLazyPagingItems()
     val albumItems = albums?.collectAsLazyPagingItems()
@@ -52,16 +55,42 @@ fun CollectionScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item("title") {
-            androidx.compose.foundation.layout.Column {
-                SectionTitle(title)
-                if (generated)
-                    Text(
+            androidx.compose.foundation.layout.Row(
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                items.itemSnapshotList.items.firstOrNull()?.let {
+                    dev.violet.music.core.ui.Artwork(it.artworkUri, size = 88.dp, revision = it.artworkVersion)
+                }
+                androidx.compose.foundation.layout.Column {
+                    SectionTitle(if (selectionSource?.filter?.let { it.albumKey != null || it.artistId != null } == true) title.displayMetadata() else title)
+                    if (generated) Text(
                         stringResource(R.string.generated_playlist),
                         color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                     )
-                subtitle?.let { Text(it) }
+                    subtitle?.let { Text(it) }
+                }
             }
         }
+        if (onRadio != null && state.hasPermission && items.itemCount > 0)
+            item("radio") {
+                OutlinedButton(onClick = onRadio) { Text(stringResource(R.string.start_local_radio)) }
+            }
+        libraryNotices(state, onPermission, onSettings, onRefresh)
+        if (items.itemCount > 0 && state.hasPermission)
+            item("play-actions") {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Button(colors = dev.violet.music.core.ui.theme.actionButtonColors(), onClick = { onPlayAll(false) }) {
+                        Text(stringResource(R.string.play_all))
+                    }
+                    OutlinedButton(onClick = { onPlayAll(true) }) {
+                        Text(stringResource(R.string.shuffle))
+                    }
+                }
+            }
         if (selection != null && collections != null && selectionSource != null)
             item("selection") {
                 dev.violet.music.feature.selection.SelectionToolbar(
@@ -70,6 +99,7 @@ fun CollectionScreen(
                     collections,
                 )
             }
+        extraContent()
         if (albumItems != null && albumItems.itemCount > 0) {
             item("albums-title") { SectionTitle(stringResource(R.string.albums)) }
             items(
@@ -82,21 +112,6 @@ fun CollectionScreen(
             }
             item("tracks-title") { SectionTitle(stringResource(R.string.tracks)) }
         }
-        libraryNotices(state, onPermission, onSettings, onRefresh)
-        if (items.itemCount > 0 && state.hasPermission)
-            item("play-actions") {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Button(onClick = { onPlayAll(false) }) {
-                        Text(stringResource(R.string.play_all))
-                    }
-                    OutlinedButton(onClick = { onPlayAll(true) }) {
-                        Text(stringResource(R.string.shuffle))
-                    }
-                }
-            }
         pagedTracks(
             items,
             onMenu = onMenu,

@@ -8,7 +8,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -31,6 +30,8 @@ import dev.violet.music.core.ui.theme.VioletLayout
 import dev.violet.music.feature.selection.SelectionToolbar
 import dev.violet.music.feature.selection.SelectionSourceEffect
 import dev.violet.music.feature.selection.SelectionViewModel
+import dev.violet.music.feature.transfer.PlaylistImportViewModel
+import dev.violet.music.feature.transfer.ReconnectTrackDialog
 import kotlinx.coroutines.flow.Flow
 
 @Composable
@@ -55,9 +56,11 @@ fun PlaylistScreen(
     coverBusy: Boolean,
     selection: SelectionViewModel,
     collections: CollectionViewModel,
+    transfer: PlaylistImportViewModel? = null,
 ) {
     val items = entries.collectAsLazyPagingItems()
     val selected by selection.uiState.collectAsStateWithLifecycle()
+    if (transfer != null) ReconnectTrackDialog(transfer, id)
     val source = SelectionSource("playlist:$id", playlistId = id, playlistFilter = filter)
     SelectionSourceEffect(selection, source)
 
@@ -115,6 +118,7 @@ fun PlaylistScreen(
                     )
                 }
                 item("cover-editor") { PlaylistCoverEditor(playlist, onApplyCover, onRemoveCover, coverBusy) }
+                if (transfer != null) item("retry-matches") { RetryMissingTracks(transfer, id) }
                 if (playlist.trackCount > 0) {
                     item("filter") {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -149,19 +153,37 @@ fun PlaylistScreen(
                         }
                         items(items.itemCount, key = items.itemKey { it.id }) { index ->
                             items[index]?.let { entry ->
+                                if (entry.isUnlinked) {
+                                    UnlinkedPlaylistEntry(
+                                        entry,
+                                        itemCount = playlist.trackCount,
+                                        canReorder = filter.canReorder,
+                                        onReconnect = transfer?.let { { it.openReconnect(id, entry) } },
+                                        onMove = { collections.move(entry.id, it) },
+                                        onRemove = { collections.remove(entry.id) },
+                                    )
+                                    return@let
+                                }
                                 val toggle = {
                                     selection.toggle(
                                         SelectedTrack(entry.id, entry.track.id, entry.track.availability == "LOCAL")
                                     )
                                 }
-                                TrackRow(
-                                    entry.track,
-                                    onMenu = { onEntryMenu(entry) },
-                                    onLongClick = toggle,
-                                    selected = entry.id in selected.selected,
-                                    selecting = selected.active,
-                                    onPlay = { if (selected.active) toggle() else onPlay(entry.id) },
-                                )
+                                Column {
+                                    TrackRow(
+                                        entry.track,
+                                        onMenu = { onEntryMenu(entry) },
+                                        onLongClick = toggle,
+                                        selected = entry.id in selected.selected,
+                                        selecting = selected.active,
+                                        onPlay = { if (selected.active) toggle() else onPlay(entry.id) },
+                                    )
+                                    if (!selected.active && entry.track.availability != "LOCAL" && transfer != null)
+                                        TextButton(
+                                            onClick = { transfer.openReconnect(id, entry) },
+                                            modifier = Modifier.heightIn(min = 48.dp),
+                                        ) { Text(stringResource(R.string.transfer_reconnect)) }
+                                }
                             }
                         }
                         when (items.loadState.append) {
@@ -177,28 +199,98 @@ fun PlaylistScreen(
 }
 
 @Composable
+private fun RetryMissingTracks(transfer: PlaylistImportViewModel, playlistId: String) {
+    val count by remember(transfer, playlistId) { transfer.unlinkedEntryCount(playlistId) }
+        .collectAsStateWithLifecycle(0)
+    val retry by transfer.retryMatchesState.collectAsStateWithLifecycle()
+    val current = retry?.takeIf { it.playlistId == playlistId }
+    Column {
+        if (count > 0)
+            TextButton(
+                onClick = { transfer.retryMatches(playlistId) },
+                enabled = retry?.loading != true,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.transfer_match_again)) }
+        if (current?.loading == true) LoadingState()
+        if (current != null && !current.loading) {
+            val matched = current.matched
+            Text(
+                if (matched == null) stringResource(R.string.transfer_reconnect_error)
+                else stringResource(R.string.transfer_new_matches, matched),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
+@Composable
+private fun UnlinkedPlaylistEntry(
+    entry: PlaylistEntry,
+    itemCount: Int,
+    canReorder: Boolean,
+    onReconnect: (() -> Unit)?,
+    onMove: (Int) -> Unit,
+    onRemove: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 80.dp).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                entry.track.title.ifBlank { entry.sourceReference ?: stringResource(R.string.transfer_unknown_track) },
+                style = MaterialTheme.typography.titleMedium,
+            )
+            val details = listOf(entry.track.artistName, entry.track.albumTitle)
+                .filter(String::isNotBlank).joinToString(" · ")
+            if (details.isNotBlank()) Text(details, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(R.string.transfer_missing),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (onReconnect != null) TextButton(onReconnect, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.transfer_reconnect))
+            }
+        }
+        Box {
+            IconButton(onClick = { expanded = true }, modifier = Modifier.size(48.dp)) {
+                Icon(PlaybackIcons.More, stringResource(R.string.playlist_options))
+            }
+            DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+                if (canReorder && entry.position > 0) DropdownMenuItem(
+                    text = { Text(stringResource(R.string.move_up)) },
+                    onClick = { expanded = false; onMove(entry.position - 1) },
+                )
+                if (canReorder && entry.position + 1 < itemCount) DropdownMenuItem(
+                    text = { Text(stringResource(R.string.move_down)) },
+                    onClick = { expanded = false; onMove(entry.position + 1) },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.remove_from_playlist)) },
+                    onClick = { expanded = false; onRemove() },
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun PlaylistHero(playlist: PlaylistSummary) {
     val colors = MaterialTheme.colorScheme
-    Column(
-        modifier = Modifier.fillMaxWidth().background(
-            Brush.verticalGradient(listOf(colors.primaryContainer.copy(alpha = 0.38f), colors.background)),
-            MaterialTheme.shapes.large,
-        ).padding(18.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+    Row(
+        Modifier.fillMaxWidth().background(colors.surface, MaterialTheme.shapes.large).padding(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Artwork(playlist.coverUri(), modifier = Modifier.widthIn(max = 250.dp).fillMaxWidth().aspectRatio(1f))
-        Text(
-            playlist.name,
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.headlineLarge,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            trackCountLabel(playlist.trackCount),
-            color = colors.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
-        )
+        Artwork(playlist.coverUri(), size = 94.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(playlist.name, modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.headlineSmall)
+            Text(trackCountLabel(playlist.trackCount), color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }
 
@@ -222,19 +314,13 @@ private fun PlaylistActions(
                 Text(stringResource(R.string.select_tracks))
             }
         } else {
-            Button(onClick = { onPlayAll(false) }, enabled = canPlay, modifier = Modifier.heightIn(min = 48.dp)) {
+            Button(colors = dev.violet.music.core.ui.theme.actionButtonColors(), onClick = { onPlayAll(false) }, enabled = canPlay, modifier = Modifier.heightIn(min = 48.dp)) {
                 Icon(PlaybackIcons.Play, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.play_all))
             }
-            FilledTonalButton(
-                onClick = { onPlayAll(true) },
-                enabled = canPlay,
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Icon(PlaybackIcons.Shuffle, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.shuffle))
+            FilledTonalIconButton(onClick = { onPlayAll(true) }, enabled = canPlay) {
+                Icon(PlaybackIcons.Shuffle, stringResource(R.string.shuffle))
             }
             TextButton(onClick = onAddTracks, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.add_tracks))

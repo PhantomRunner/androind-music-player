@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_title">Collection backup</string>
+    <string name="backup_description">Save or restore playlists, favourites, listening history, settings and playlist covers. Keep your audio files separately.</string>
+    <string name="backup_save">Save backup</string>
+    <string name="backup_open">Choose backup</string>
+    <string name="backup_restore">Restore collection</string>
+    <string name="backup_summary">Playlists: %1$d · Favourites: %2$d · Files to reconnect: %3$d</string>
+    <string name="backup_merge">Existing playlists and preferences keep their current edits. You can reconnect missing files later.</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_restored">Collection restored</string>
+    <string name="backup_read_error">This backup could not be read. Choose a valid Crimson Music backup.</string>
+    <string name="backup_write_error">Could not save the backup. Check available storage and try again.</string>
+    <string name="backup_restore_error">Could not restore the collection. Try again.</string>
+    <string name="home_find_music">Find music on this device</string>
+    <string name="home_import_playlists">Transfer playlists</string>
+    <string name="home_restore_collection">Restore a backup</string>
+    <string name="start_local_radio">Start local radio</string>
+    <string name="local_mixes">Local mixes</string>
+    <string name="local_mix_familiar">Favourites and familiar tracks</string>
+    <string name="local_mix_rediscover">Rediscover your library</string>
+    <string name="normalize_loudness">Normalize loudness</string>
+    <string name="normalize_loudness_description">Use ReplayGain tags to turn down louder tracks.</string>
+    <string name="soft_transitions">Soft transitions</string>
+    <string name="soft_transitions_description">Fade compatible tracks out over the last 250 ms and in over the first 250 ms, without adding a pause. Tracks on the same album keep their original transitions.</string>
+    <string name="theme_midnight_violet">Midnight Violet</string>
+    <string name="theme_copper_dusk">Copper Dusk</string>
+</resources>

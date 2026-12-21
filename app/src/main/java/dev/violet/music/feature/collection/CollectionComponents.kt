@@ -104,6 +104,7 @@ fun TrackActionSheet(
     onPlay: () -> Unit,
     onNext: () -> Unit,
     onQueue: () -> Unit,
+    onRadio: () -> Unit,
     onArtist: () -> Unit,
     onAlbum: () -> Unit,
     onInfo: () -> Unit,
@@ -121,6 +122,7 @@ fun TrackActionSheet(
                         R.string.play to onPlay,
                         R.string.play_next to onNext,
                         R.string.add_to_queue to onQueue,
+                        R.string.start_local_radio to onRadio,
                     )
                     .forEach { (label, action) ->
                         TextButton(

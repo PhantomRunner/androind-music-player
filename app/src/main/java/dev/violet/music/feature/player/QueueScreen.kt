@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.violet.music.R
+import dev.violet.music.core.ui.displayMetadata
 import dev.violet.music.core.playback.PlaybackController
 import dev.violet.music.core.playback.PlaybackUiState
 import dev.violet.music.core.playback.QueueItem
@@ -37,6 +38,9 @@ fun QueueScreen(
     controller: PlaybackController,
     onBack: () -> Unit,
     onMenu: (QueueItem) -> Unit,
+    collections: dev.violet.music.feature.collection.CollectionViewModel,
+    autoplay: Boolean,
+    onAutoplay: (Boolean) -> Unit,
 ) {
     val scroll = rememberLazyListState()
     val latest by rememberUpdatedState(state)
@@ -129,6 +133,9 @@ fun QueueScreen(
                 contentPadding = PaddingValues(horizontal = VioletLayout.contentPadding, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
+                if (state.current != null) item("tools") {
+                    QueueTools(state, controller, collections, autoplay, onAutoplay)
+                }
                 if (state.shuffle) {
                     item("shuffle") {
                         Text(
@@ -187,7 +194,7 @@ fun QueueScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Artwork(item.artworkUri, 42.dp, revision = item.artworkVersion)
+                            Artwork(item.artworkUri, size = 42.dp, revision = item.artworkVersion)
                             QueueTrackLabel(item, Modifier.weight(1f))
                         }
                     }
@@ -276,7 +283,7 @@ private fun QueueTrackRow(
             horizontalArrangement = Arrangement.spacedBy(7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Artwork(item.artworkUri, 42.dp, revision = item.artworkVersion)
+            Artwork(item.artworkUri, size = 42.dp, revision = item.artworkVersion)
             QueueTrackLabel(item, Modifier.weight(1f), current)
             Box {
                 IconButton(onClick = { menu = true }) {
@@ -315,14 +322,14 @@ private fun QueueTrackRow(
 private fun QueueTrackLabel(item: QueueItem, modifier: Modifier, current: Boolean = false) {
     Column(modifier) {
         Text(
-            item.title,
+            item.title.displayMetadata(),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.titleMedium,
             color = if (current) MaterialTheme.colorScheme.primary else LocalContentColor.current,
         )
         Text(
-            item.artist,
+            item.artist.displayMetadata(),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

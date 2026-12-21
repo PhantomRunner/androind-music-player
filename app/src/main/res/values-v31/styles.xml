@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.VioletMusic" parent="Theme.CrimsonBase">
+        <item name="android:windowSplashScreenBackground">@color/observer_black</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/observer_launch</item>
+        <item name="android:windowSplashScreenAnimationDuration">340</item>
+    </style>
+</resources>

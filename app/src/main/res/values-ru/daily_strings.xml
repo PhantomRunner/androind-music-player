@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_best_match">Лучшее совпадение</string>
+    <string name="pinned_collections">Закреплённые коллекции</string>
+    <string name="pin_collection">Закрепить «%1$s»</string>
+    <string name="unpin_collection">Открепить «%1$s»</string>
+</resources>
