@@ -1,5 +1,9 @@
 package dev.violet.music
 
+import android.content.ContentUris
+import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -10,7 +14,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.violet.music.core.database.ALL_MIGRATIONS
 import dev.violet.music.core.database.MusicDatabase
 import dev.violet.music.core.database.RoomCatalogueWriter
+import dev.violet.music.core.media.AudioPermission
 import dev.violet.music.core.media.DeviceAudio
+import dev.violet.music.feature.library.LibraryViewModel
 import dev.violet.music.feature.selection.SelectionViewModel
 import java.util.UUID
 import kotlinx.coroutines.delay
@@ -34,34 +40,44 @@ class PlaylistTrackPickerUiTest {
                 Room.databaseBuilder(context, MusicDatabase::class.java, "violet-catalogue.db")
                     .addMigrations(*ALL_MIGRATIONS)
                     .build()
-            val volume = "playlist-picker-fixture"
-            val prefix = "Playlist picker fixture"
+            val prefix = "Picker fixture ${UUID.randomUUID().toString().take(8)}"
             var playlistId: String? = null
             val ids = mutableListOf<String>()
+            val fixtures = mutableListOf<Uri>()
             try {
-                RoomCatalogueWriter(database)
-                    .importBatch(
-                        (0 until 65).map { index ->
-                            DeviceAudio(
-                                volume,
-                                index.toLong(),
-                                "content://media/$volume/audio/media/$index",
-                                "$prefix ${index.toString().padStart(3, '0')}",
-                                "Picker test artist",
-                                "Picker test album",
-                                "$volume:album",
-                                null,
-                                60_000,
-                                index.toLong(),
-                                1,
-                                1024,
-                                "audio/mpeg",
-                            )
-                        },
-                        volume,
-                    )
-                for (index in 0 until 65) ids +=
-                    requireNotNull(database.libraryDao().findAsset(volume, index.toLong())).trackId
+                val titles = List(65) { "$prefix ${it.toString().padStart(3, '0')}" }
+                // A concurrent scan correctly removes database-only fixtures from the playable queue.
+                // Use real, ordered MediaStore items whenever scoped storage is available.
+                if (Build.VERSION.SDK_INT >= 29) {
+                    InstrumentationRegistry.getInstrumentation().uiAutomation
+                        .grantRuntimePermission(context.packageName, AudioPermission.name)
+                    for (title in titles) fixtures += TestAudio.create(context, seconds = 1, title = title)
+                    compose.activityRule.scenario.recreate()
+                    lateinit var library: LibraryViewModel
+                    compose.activityRule.scenario.onActivity {
+                        library = ViewModelProvider(it)[LibraryViewModel::class.java]
+                    }
+                    withTimeout(20_000) {
+                        library.uiState.first { it.hasPermission }
+                        library.reconcileMediaChange()
+                    }
+                    val mediaIds = fixtures.map(ContentUris::parseId)
+                    val rows = database.libraryDao().findAssets(MediaStore.VOLUME_EXTERNAL_PRIMARY, mediaIds)
+                        .associateBy { it.mediaStoreId }
+                    ids += mediaIds.map { rows.getValue(it).trackId }
+                } else {
+                    // Legacy Android needs storage write access to publish audio. Keep this test read-only.
+                    val volume = "playlist-picker-fixture"
+                    val records = titles.mapIndexed { index, title ->
+                        DeviceAudio(
+                            volume, index.toLong(), "content://media/$volume/audio/media/$index",
+                            title, "Picker test artist", "Picker test album", "$volume:album",
+                            null, 60_000, index.toLong(), 1, 1024, "audio/mpeg",
+                        )
+                    }
+                    RoomCatalogueWriter(database).importBatch(records, volume)
+                    ids += records.map { requireNotNull(database.libraryDao().findAsset(volume, it.mediaId)).trackId }
+                }
 
                 compose.onNode(hasText("Library") and hasClickAction()).performClick()
                 compose.onNode(hasText("Playlists") and hasClickAction()).performClick()
@@ -155,6 +171,7 @@ class PlaylistTrackPickerUiTest {
                 compose.onNodeWithText("Cancel").performClick()
                 assertEquals(ids, database.collectionDao().queue(id).map { it.trackId })
             } finally {
+                fixtures.forEach { context.contentResolver.delete(it, null, null) }
                 playlistId?.let { database.collectionDao().deletePlaylist(it) }
                 for (id in ids) {
                     database.openHelper.writableDatabase.execSQL(

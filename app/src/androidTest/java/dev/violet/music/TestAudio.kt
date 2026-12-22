@@ -11,9 +11,13 @@ import java.util.UUID
 /** Only creates disposable, clearly named fixtures; never modifies existing media. */
 @androidx.annotation.RequiresApi(29)
 object TestAudio {
-    fun create(context: Context, seconds: Int = 30): Uri {
+    fun create(
+        context: Context,
+        seconds: Int = 30,
+        title: String = "Violet test fixture ${UUID.randomUUID()}",
+    ): Uri {
         val values = ContentValues().apply {
-            put(MediaStore.Audio.Media.DISPLAY_NAME, "Violet test fixture ${UUID.randomUUID()}.wav")
+            put(MediaStore.Audio.Media.DISPLAY_NAME, "$title.wav")
             put(MediaStore.Audio.Media.MIME_TYPE, "audio/wav")
             put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/VioletTestFixtures")
             put(MediaStore.Audio.Media.IS_MUSIC, 1)

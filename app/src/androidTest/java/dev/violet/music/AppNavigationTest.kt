@@ -38,6 +38,21 @@ class AppNavigationTest {
     }
 
     @Test
+    fun smartEditorBackReturnsToListsAndLibraryTabReturnsToRoot() {
+        compose.onNode(hasText("Library") and hasClickAction()).performClick()
+        compose.onNodeWithText("Smart playlists").performClick()
+        compose.onNodeWithText("New smart playlist").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("Night rules")
+        compose.activityRule.scenario.recreate()
+        compose.onNodeWithText("Night rules").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Go back").performClick()
+        compose.onNode(hasText("New smart playlist") and hasClickAction()).assertIsDisplayed()
+        compose.onNode(hasText("Library") and hasClickAction()).performClick()
+        waitForText("Search your library")
+        compose.onNodeWithText("Search your library").assertIsDisplayed()
+    }
+
+    @Test
     fun searchCanBeEditedAndCleared() {
         compose.onNode(hasText("Search") and hasClickAction()).performClick()
         openSearchInput()

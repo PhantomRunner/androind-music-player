@@ -1,0 +1,65 @@
+package dev.violet.music.core.backup
+
+import dev.violet.music.core.database.FavouriteEntity
+import dev.violet.music.core.database.PlaylistEntity
+import dev.violet.music.core.database.PlaylistEntryEntity
+import dev.violet.music.core.database.PreferenceEntity
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+class CollectionArchiveTest {
+    @Test
+    fun roundTripPreservesOccurrencesAndThemePreference() {
+        val playlist = PlaylistEntity("playlist", null, "Зимний микс", 1, 2)
+        val track = PortableTrack("track", "Fixture", "Artist", "Album", 60_000, 1)
+        val entries = listOf(
+            PlaylistEntryEntity("first", playlist.id, track.id, 0, 1),
+            PlaylistEntryEntity("missing", playlist.id, null, 1, 1, sourceTitle = "Позже"),
+            PlaylistEntryEntity("again", playlist.id, track.id, 2, 1),
+        )
+        val expected = CollectionArchive(
+            listOf(track), listOf(playlist), entries, listOf(FavouriteEntity(track.id, 1)),
+            emptyList(), emptyList(), listOf(PreferenceEntity("appearance.theme", "COPPER_DUSK")),
+            emptyList(), emptyList(), emptyList(),
+            smartLists = listOf(dev.violet.music.core.model.SmartPlaylist("smart", "Рок", true, "рок")),
+        )
+        val bytes = ByteArrayOutputStream().also { CollectionArchiveCodec.write(expected, it) }.toByteArray()
+        assertEquals(expected, CollectionArchiveCodec.read(bytes.inputStream()))
+    }
+
+    @Test
+    fun importsVersionOneWithoutRules() {
+        val original = zipEntry("collection.json", """
+            {"format":"violet-collection","version":1,"tracks":[],"playlists":[],"entries":[],
+             "favourites":[],"events":[],"segments":[],"preferences":[{"key":"appearance.theme","value":"COPPER_DUSK"}],
+             "artists":[],"credits":[],"overrides":[]}
+        """.trimIndent())
+        val result = CollectionArchiveCodec.read(original.inputStream())
+        assertEquals("COPPER_DUSK", result.preferences.single().value)
+        assertEquals(0, result.smartLists.size)
+    }
+
+    @Test
+    fun rejectsUnknownVersionsAndUnrecognisedZipEntries() {
+        val futureVersion = zipEntry("collection.json", """{"format":"violet-collection","version":99}""")
+        val outsideDirectory = zipEntry("covers/../outside.jpg", "not an image")
+        assertThrows(IllegalArgumentException::class.java) {
+            CollectionArchiveCodec.read(futureVersion.inputStream())
+        }
+        assertThrows(IllegalStateException::class.java) {
+            CollectionArchiveCodec.read(outsideDirectory.inputStream())
+        }
+    }
+
+    private fun zipEntry(name: String, content: String) = ByteArrayOutputStream().apply {
+        ZipOutputStream(this).use { zip ->
+            zip.putNextEntry(ZipEntry(name))
+            zip.write(content.encodeToByteArray())
+            zip.closeEntry()
+        }
+    }.toByteArray()
+}

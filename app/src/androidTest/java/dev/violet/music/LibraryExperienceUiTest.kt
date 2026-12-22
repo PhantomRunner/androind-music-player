@@ -4,6 +4,8 @@ import android.content.ContentUris
 import android.os.Build
 import android.provider.MediaStore
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
@@ -83,6 +85,36 @@ class LibraryExperienceUiTest {
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(matcher)
     }
 
+    private fun waitForSelection(selection: SelectionViewModel, query: String, size: Int) {
+        compose.waitUntil(10_000) {
+            val current = selection.uiState.value
+            current.source?.filter?.query == query &&
+                !current.loading && !current.updating && current.selected.size == size
+        }
+    }
+
+    @Test
+    fun playlistOnlySearchDoesNotShowAnEmptyLibrary() = runBlocking {
+        val name = "Плейлист для проверки поиска"
+        val db = Room.databaseBuilder(context, MusicDatabase::class.java, "violet-catalogue.db")
+            .addMigrations(*ALL_MIGRATIONS)
+            .build()
+        val id = java.util.UUID.randomUUID().toString()
+        try {
+            db.collectionDao().insertPlaylist(PlaylistEntity(id, name = name, createdAt = 1, updatedAt = 1))
+            compose.onNode(hasText("Library") and hasClickAction()).performClick()
+            compose.onNodeWithText("Search your library").performTextReplacement("проверки плейлист")
+            compose.onNodeWithText("Search your library").performImeAction()
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("No matching music").assertDoesNotExist()
+        } finally {
+            db.collectionDao().deletePlaylist(id)
+            db.close()
+        }
+    }
+
     @Test
     fun fullCollectionSelectionIntersectsFiltersAndBulkFavouriteCompletes() = runBlocking {
         val (db, ids) = seed()
@@ -97,21 +129,15 @@ class LibraryExperienceUiTest {
             compose.waitUntil { selection.uiState.value.active }
             scroll(hasText("Select all"))
             compose.onNodeWithText("Select all").performClick()
-            compose.waitUntil(10_000) {
-                !selection.uiState.value.loading && selection.uiState.value.selected.size == 65
-            }
+            waitForSelection(selection, "UI test fixture", 65)
             scroll(hasText("Search your library"))
             compose
                 .onNodeWithText("Search your library")
                 .performTextReplacement("UI test fixture 00")
-            compose.waitUntil(10_000) {
-                !selection.uiState.value.loading && selection.uiState.value.selected.size == 10
-            }
+            waitForSelection(selection, "UI test fixture 00", 10)
             scroll(hasText("Search your library"))
             compose.onNodeWithText("Search your library").performTextReplacement("UI test fixture")
-            compose.waitUntil(10_000) {
-                !selection.uiState.value.loading && selection.uiState.value.selected.size == 10
-            }
+            waitForSelection(selection, "UI test fixture", 10)
             scroll(hasText("Grid view"))
             compose.onNodeWithText("Grid view").performClick()
             compose.waitUntil {
@@ -177,12 +203,14 @@ class LibraryExperienceUiTest {
             assertTrue(player.uiState.value.isPlaying)
             assertEquals(occurrence, player.uiState.value.current?.occurrenceId)
             // Exercise the real long-press drag gesture with duplicate occurrences.
+            val previousQueue = player.uiState.value.queue.map { it.occurrenceId }
             withContext(Dispatchers.Main) { player.playIds(listOf(id, id, id)) }
             withTimeout(10_000) {
                 player.uiState.first {
                     it.queue.size == 3 &&
                         it.isPlaying &&
-                        it.queue.all { item -> !item.occurrenceId.startsWith("pending:") }
+                        it.queue.all { item -> item.id == id && !item.occurrenceId.startsWith("pending:") } &&
+                        it.queue.map { item -> item.occurrenceId } != previousQueue
                 }
             }
             val beforeDrag = player.uiState.value.queue.map { it.occurrenceId }
@@ -230,6 +258,17 @@ class LibraryExperienceUiTest {
             assertEquals(beforeDrag[0], player.uiState.value.current?.occurrenceId)
             compose.onNodeWithText("Show earlier tracks (1)").assertIsDisplayed().performClick()
             compose.onNodeWithText("Hide earlier tracks (1)").assertIsDisplayed()
+            val accessibleQueueRow = compose.onNode(
+                hasText(title) and
+                    SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Currently playing")
+            )
+            val moveUp = accessibleQueueRow.fetchSemanticsNode().config[SemanticsActions.CustomActions]
+                .single { it.label == "Move up" }
+            compose.runOnIdle { assertTrue(moveUp.action()) }
+            withTimeout(10_000) {
+                player.uiState.first { updated -> updated.queue.map { it.occurrenceId } == beforeDrag }
+            }
+            assertEquals(beforeDrag[0], player.uiState.value.current?.occurrenceId)
             compose.onNodeWithContentDescription("Go back").performClick()
             compose.onNodeWithContentDescription("Go back").performClick()
             compose.onNodeWithText("UI test fixture 035").assertIsDisplayed()
