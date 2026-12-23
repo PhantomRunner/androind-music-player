@@ -16,12 +16,25 @@ android {
         applicationId = "dev.violet.music"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 5
+        versionName = "0.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    buildFeatures { compose = true }
+    // Local, non-debuggable upgrade for installations signed on this machine.
+    buildTypes {
+        create("personal") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            signingConfig = signingConfigs.getByName("debug")
+            isDebuggable = false
+        }
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -36,6 +49,7 @@ ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 dependencies {
     // Align app/test serialization: Room migration bundles require the 1.8.x runtime ABI.
     implementation(platform(libs.serialization.bom))
+    implementation(libs.serialization.json)
     implementation(libs.androidx.core)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
