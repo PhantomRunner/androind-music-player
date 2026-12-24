@@ -1,0 +1,18 @@
+[
+  {
+    "type": "general-purpose",
+    "promptHash": "",
+    "completedAt": "2026-12-26T21:41:37.287Z",
+    "durationSec": null,
+    "status": "completed",
+    "resultSnippet": "{}"
+  },
+  {
+    "type": "general-purpose",
+    "promptHash": "",
+    "completedAt": "2026-12-26T21:39:52.592Z",
+    "durationSec": null,
+    "status": "completed",
+    "resultSnippet": "{}"
+  }
+]
