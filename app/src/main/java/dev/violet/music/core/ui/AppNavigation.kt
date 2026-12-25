@@ -14,6 +14,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import dev.violet.music.R
 import dev.violet.music.core.model.*
+import dev.violet.music.feature.backup.BackupScreen
+import dev.violet.music.feature.backup.BackupViewModel
 import dev.violet.music.feature.collection.*
 import dev.violet.music.feature.home.*
 import dev.violet.music.feature.library.*
@@ -22,6 +24,8 @@ import dev.violet.music.feature.search.SearchScreen
 import dev.violet.music.feature.search.SearchViewModel
 import dev.violet.music.feature.settings.SettingsScreen
 import dev.violet.music.feature.stats.*
+import dev.violet.music.feature.transfer.PlaylistImportScreen
+import dev.violet.music.feature.transfer.PlaylistImportViewModel
 import kotlinx.coroutines.delay
 
 @Composable
@@ -35,6 +39,9 @@ fun AppNavigation(
     home: HomeViewModel,
     stats: StatsViewModel,
     selection: dev.violet.music.feature.selection.SelectionViewModel,
+    playlistImport: PlaylistImportViewModel,
+    backup: BackupViewModel,
+    lyrics: LyricsViewModel,
     onPermission: () -> Unit,
     onAndroidSettings: () -> Unit,
     onTrackMenu: (Track, TrackFilter?, String?) -> Unit,
@@ -59,6 +66,8 @@ fun AppNavigation(
     NavHost(nav, startDestination = "home") {
         composable("home") {
             val homeState by home.uiState.collectAsStateWithLifecycle()
+            val pins by library.pins.collectAsStateWithLifecycle()
+            val smartLists by library.smartLists.collectAsStateWithLifecycle()
             HomeScreen(
                 homeState,
                 state,
@@ -67,6 +76,15 @@ fun AppNavigation(
                 onPermission,
                 onAndroidSettings,
                 library::refresh,
+                onImport = { nav.navigate("playlist-import") { launchSingleTop = true } },
+                onBackup = { nav.navigate("collection-backup") { launchSingleTop = true } },
+                current = playback.current,
+                onContinue = {
+                    if (!playback.playWhenReady) player.controller.togglePlay()
+                    nav.navigate("now-playing") { launchSingleTop = true }
+                },
+                pins = pins, smartLists = smartLists, onSmart = { nav.browse("smart", it) },
+                onPlayMix = player::playTrackIds,
                 onPlay = { track, kind -> player.play(track.id, library.collectionFilter(kind)) },
                 onMenu = { track, kind -> onTrackMenu(track, library.collectionFilter(kind), null) },
             )
@@ -90,10 +108,7 @@ fun AppNavigation(
         composable("library") {
             LibraryScreen(
                 state,
-                library.tracks,
-                library.albums,
-                library.artists,
-                library.playlists,
+                library,
                 onAlbum = { album(it.albumKey, it.title) },
                 onArtist = { artist(it.id) },
                 onPlaylist = { nav.navigate("playlist/${it.id}") },
@@ -101,15 +116,24 @@ fun AppNavigation(
                 onPermission,
                 onAndroidSettings,
                 library::refresh,
-                onPlay = { player.play(it.id, library.filter()) },
-                onPlayAll = { player.play(null, library.filter(), it) },
-                onMenu = { onTrackMenu(it, library.filter(), null) },
+                onPlay = { track, filter -> player.play(track.id, filter) },
+                onPlayAll = { shuffle, filter -> player.play(null, filter, shuffle) },
+                onMenu = { track, filter -> onTrackMenu(track, filter, null) },
+                onExplore = { nav.browse(it) },
                 onCategory = library::category,
                 onQuery = library::updateLibraryQuery,
                 onMode = { library.mode(state.category, it) },
                 onSort = { library.sort(state.category, it) },
                 selection = selection,
                 collections = collections,
+            )
+        }
+        composable("browse/{section}/{key}/{path}") { entry ->
+            val args = requireNotNull(entry.arguments)
+            DiscoveryNavigation(
+                requireNotNull(args.getString("section")), args.getString("key").orEmpty().drop(1),
+                args.getString("path").orEmpty().drop(1), nav, library, player, selection, collections,
+                onPermission, onAndroidSettings, onTrackMenu,
             )
         }
         composable("settings") {
@@ -119,9 +143,27 @@ fun AppNavigation(
                 onAndroidSettings,
                 library::refresh,
                 library::period,
+                onBackup = { nav.navigate("collection-backup") { launchSingleTop = true } },
+                onNormalizeLoudness = library::normalizeLoudness,
+                onAutoplay = library::autoplay,
+                onImport = { nav.navigate("playlist-import") { launchSingleTop = true } },
+                onTheme = library::theme,
+                onSoftTransitionsEnabled = library::setSoftTransitionsEnabled,
             ) {
                 nav.navigate("stats")
             }
+        }
+        composable("playlist-import") {
+            PlaylistImportScreen(
+                viewModel = playlistImport,
+                onOpenPlaylist = { id ->
+                    nav.navigate("playlist/$id") { popUpTo("playlist-import") { inclusive = true } }
+                },
+                onBack = { nav.popBackStack() },
+            )
+        }
+        composable("collection-backup") {
+            BackupScreen(backup) { nav.popBackStack() }
         }
         composable("stats") {
             val statsState by stats.uiState.collectAsStateWithLifecycle()
@@ -217,6 +259,7 @@ fun AppNavigation(
                 selection = selection,
                 collections = collections,
                 selectionSource = SelectionSource("artist:$id", TrackFilter(artistId = id)),
+                onRadio = { player.playRadioFromArtist(id) },
             )
         }
         composable(
@@ -262,6 +305,7 @@ fun AppNavigation(
                 coverBusy = coverBusy,
                 selection = selection,
                 collections = collections,
+                transfer = playlistImport,
             )
         }
         composable(
@@ -309,14 +353,26 @@ fun AppNavigation(
                 onArtist = ::artist,
                 credits = player.credits,
                 tint = artworkTint,
+                onLyrics = { nav.navigate("lyrics") { launchSingleTop = true } },
             ) {
                 nav.navigate("queue") { launchSingleTop = true }
             }
+        }
+        composable("lyrics") {
+            LyricsScreen(
+                state = playback,
+                lyrics = lyrics,
+                onBack = { nav.popBackStack() },
+                onSeek = player.controller::seekTo,
+            )
         }
         composable("queue") {
             QueueScreen(
                 playback,
                 player.controller,
+                collections = collections,
+                autoplay = state.preferences.autoplay,
+                onAutoplay = library::autoplay,
                 onBack = { nav.popBackStack() },
                 onMenu = { item ->
                     player.trackMenu(item.id) { onTrackMenu(it, null, item.occurrenceId) }

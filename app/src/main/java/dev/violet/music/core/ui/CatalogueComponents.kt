@@ -45,12 +45,12 @@ fun SectionTitle(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier.padding(vertical = 12.dp).semantics { heading() },
+        modifier = Modifier.padding(vertical = 8.dp).semantics { heading() },
     )
 }
 
 @Composable
-fun Artwork(uri: String?, size: Dp? = null, modifier: Modifier = Modifier, revision: Long = 0) {
+fun Artwork(uri: String?, modifier: Modifier = Modifier, size: Dp? = null, revision: Long = 0) {
     val actualSize = size ?: 56.dp
     Box(
         (if (modifier == Modifier) Modifier.size(actualSize) else modifier)
@@ -59,26 +59,36 @@ fun Artwork(uri: String?, size: Dp? = null, modifier: Modifier = Modifier, revis
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            VioletIcons.Music,
+            androidx.compose.ui.res.painterResource(R.drawable.ic_app),
             contentDescription = null,
-            modifier = Modifier.size(actualSize * 0.4f),
-            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.fillMaxSize(0.64f),
+            tint = androidx.compose.ui.graphics.Color.Unspecified,
         )
-        if (uri != null)
+        if (uri != null) {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val request = androidx.compose.runtime.remember(context, uri, revision) {
+                coil.request.ImageRequest.Builder(context).data(uri)
+                    .memoryCacheKey("$uri:$revision")
+                    .diskCacheKey("$uri:$revision")
+                    .build()
+            }
             AsyncImage(
-                model =
-                    coil.request.ImageRequest.Builder(
-                            androidx.compose.ui.platform.LocalContext.current
-                        )
-                        .data(uri)
-                        .memoryCacheKey("$uri:$revision")
-                        .diskCacheKey("$uri:$revision")
-                        .build(),
+                model = request,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
+        }
     }
+}
+
+@Composable
+fun String.displayMetadata() = when (this) {
+    "Unknown artist" -> stringResource(R.string.unknown_artist)
+    "Unknown album" -> stringResource(R.string.unknown_album)
+    "Various artists" -> stringResource(R.string.various_artists)
+    "Untitled track" -> stringResource(R.string.unknown_track)
+    else -> this
 }
 
 @Composable
@@ -110,7 +120,7 @@ fun TrackRow(
             else -> Modifier
         }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 80.dp).then(playModifier).padding(vertical = 10.dp),
+        Modifier.fillMaxWidth().heightIn(min = 66.dp).then(playModifier).padding(vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -121,10 +131,10 @@ fun TrackRow(
                 modifier = Modifier.size(48.dp),
                 enabled = enabled,
             )
-        Artwork(track.artworkUri, revision = track.artworkVersion)
+        Artwork(track.artworkUri, size = 48.dp, revision = track.artworkVersion)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
-                track.title,
+                track.title.displayMetadata(),
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -137,7 +147,7 @@ fun TrackRow(
                     tint = MaterialTheme.colorScheme.primary,
                 )
             Text(
-                "${track.artistName} · ${track.albumTitle}",
+                "${track.artistName.displayMetadata()} · ${track.albumTitle.displayMetadata()}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
@@ -176,8 +186,8 @@ fun AlbumRow(album: AlbumSummary, onClick: () -> Unit) {
         ) {
             Artwork(album.artworkUri)
             Column(Modifier.weight(1f)) {
-                Text(album.title, style = MaterialTheme.typography.titleMedium)
-                Text(album.artistName, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(album.title.displayMetadata(), style = MaterialTheme.typography.titleMedium)
+                Text(album.artistName.displayMetadata(), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
                     trackCountLabel(album.trackCount),
                     style = MaterialTheme.typography.labelMedium,
@@ -205,10 +215,10 @@ fun ArtistRow(artist: ArtistSummary, onClick: () -> Unit) {
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(artist.name.take(1).uppercase(), color = MaterialTheme.colorScheme.primary)
+                Text(artist.name.displayMetadata().take(1).uppercase(), color = MaterialTheme.colorScheme.primary)
             }
             Column {
-                Text(artist.name, style = MaterialTheme.typography.titleMedium)
+                Text(artist.name.displayMetadata(), style = MaterialTheme.typography.titleMedium)
                 Text(
                     stringResource(
                         R.string.artist_counts,

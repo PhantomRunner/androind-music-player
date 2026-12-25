@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -35,6 +34,7 @@ fun CollectionShortcut(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     detail: String? = null,
+    compact: Boolean = false,
 ) {
     val shape = MaterialTheme.shapes.medium
     Surface(modifier = modifier, onClick = onClick, color = MaterialTheme.colorScheme.surface, shape = shape) {
@@ -43,18 +43,14 @@ fun CollectionShortcut(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(
-                Modifier.size(42.dp).clip(shape).background(
-                    Brush.linearGradient(
-                        listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.surfaceVariant)
-                    )
-                ),
+            if (!compact) Box(
+                Modifier.size(40.dp).clip(shape).background(MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
             }
             Column(Modifier.weight(1f).padding(end = 4.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (detail != null) {
                     Text(
                         detail,
@@ -95,13 +91,13 @@ fun TrackCard(
             )
             if (selecting) Checkbox(checked = selected, onCheckedChange = { onPlay() })
             Text(
-                track.title,
+                track.title.displayMetadata(),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
-                track.artistName,
+                track.artistName.displayMetadata(),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -123,11 +119,11 @@ fun TrackCard(
 
 @Composable
 fun AlbumCard(album: AlbumSummary, onClick: () -> Unit) =
-    ArtworkCard(album.title, album.artistName, album.artworkUri, onClick)
+    ArtworkCard(album.title.displayMetadata(), album.artistName.displayMetadata(), album.artworkUri, onClick)
 
 @Composable
 fun ArtistCard(artist: ArtistSummary, onClick: () -> Unit) =
-    ArtworkCard(artist.name, trackCountLabel(artist.trackCount), artist.artworkUri, onClick)
+    ArtworkCard(artist.name.displayMetadata(), trackCountLabel(artist.trackCount), artist.artworkUri, onClick)
 
 @Composable
 fun PlaylistCard(playlist: PlaylistSummary, onClick: () -> Unit) =

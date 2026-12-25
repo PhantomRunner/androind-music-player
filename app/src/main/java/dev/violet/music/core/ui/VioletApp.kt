@@ -39,14 +39,17 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import dev.violet.music.R
 import dev.violet.music.core.playback.PlaybackError
+import dev.violet.music.feature.backup.BackupViewModel
 import dev.violet.music.feature.collection.CollectionDialogs
 import dev.violet.music.feature.collection.CollectionDialogsState
 import dev.violet.music.feature.collection.CollectionViewModel
 import dev.violet.music.feature.collection.PlaylistDuplicateDialog
 import dev.violet.music.feature.library.LibraryViewModel
 import dev.violet.music.feature.player.MiniPlayer
+import dev.violet.music.feature.player.LyricsViewModel
 import dev.violet.music.feature.player.PlayerViewModel
 import dev.violet.music.feature.search.SearchViewModel
+import dev.violet.music.feature.transfer.PlaylistImportViewModel
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -59,6 +62,9 @@ fun VioletApp(
     homeViewModel: dev.violet.music.feature.home.HomeViewModel,
     statsViewModel: dev.violet.music.feature.stats.StatsViewModel,
     selectionViewModel: dev.violet.music.feature.selection.SelectionViewModel,
+    playlistImportViewModel: PlaylistImportViewModel,
+    backupViewModel: BackupViewModel,
+    lyricsViewModel: LyricsViewModel,
     onPermission: () -> Unit,
     onAndroidSettings: () -> Unit,
 ) {
@@ -136,6 +142,7 @@ fun VioletApp(
             }
         },
         onCreated = { navController.navigate("playlist/$it") },
+        onRadio = playerViewModel::playRadioFromTrack,
     )
     val entry by navController.currentBackStackEntryAsState()
     LaunchedEffect(addition.completion) {
@@ -165,10 +172,11 @@ fun VioletApp(
         )
     }
     val route = entry?.destination?.route ?: "home"
-    val fullScreenPlayer = route == "now-playing" || route == "queue"
+    val fullScreenPlayer = route in setOf("now-playing", "queue", "lyrics")
     val tab = mainTabs.firstOrNull { it.route == route }
     var savedTab by rememberSaveable { mutableStateOf("home") }
-    LaunchedEffect(tab) { if (tab != null) savedTab = tab.route }
+    // The controller briefly has no entry while it restores a nested screen after recreation.
+    LaunchedEffect(entry) { if (entry != null && tab != null) savedTab = tab.route }
     val isPicker = route.endsWith("/add-tracks")
     val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     Scaffold(
@@ -180,7 +188,7 @@ fun VioletApp(
                     title = {
                         if (tab != null) {
                             Text(
-                                stringResource(tab.label),
+                                stringResource(if (tab.route == "home") R.string.app_name else tab.label),
                                 modifier = Modifier.semantics { heading() },
                                 style = MaterialTheme.typography.headlineMedium,
                                 maxLines = 1,
@@ -234,7 +242,12 @@ fun VioletApp(
                         navController.navigate("now-playing") { launchSingleTop = true }
                     }
                     VioletNavigationBar(tab?.route ?: savedTab) { target ->
-                        if (target != route) navController.openMainTab(target)
+                        if (target != route) {
+                            val reselect = target == savedTab
+                            if (!reselect || !navController.popBackStack(target, inclusive = false)) {
+                                navController.openMainTab(target)
+                            }
+                        }
                     }
                 }
             }
@@ -252,6 +265,9 @@ fun VioletApp(
                 homeViewModel,
                 statsViewModel,
                 selectionViewModel,
+                playlistImportViewModel,
+                backupViewModel,
+                lyricsViewModel,
                 onPermission,
                 onAndroidSettings,
                 onTrackMenu = { track, filter, occurrence ->

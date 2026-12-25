@@ -54,7 +54,7 @@ internal fun VioletNavigationBar(active: String, onTab: (String) -> Unit) {
             for (tab in mainTabs) {
                 val selected = tab.route == active
                 val labelColor =
-                    if (selected) MaterialTheme.colorScheme.onSurface
+                    if (selected) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurfaceVariant
                 Column(
                     Modifier.weight(1f)
@@ -66,7 +66,7 @@ internal fun VioletNavigationBar(active: String, onTab: (String) -> Unit) {
                 ) {
                     Box(
                         Modifier.background(
-                            color = if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
+                            color = if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,
                             shape = MaterialTheme.shapes.large,
                         ).padding(horizontal = 12.dp, vertical = 4.dp)
                     ) {

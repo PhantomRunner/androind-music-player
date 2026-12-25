@@ -95,6 +95,25 @@ object VioletIcons {
         arcToRelative(4f, 4f, 0f, true, true, 0f, -8f); close()
         moveTo(4f, 21f); curveTo(4f, 10f, 20f, 10f, 20f, 21f); close()
     }
+    val Pin = icon("Pin") {
+        moveTo(8f, 3f)
+        horizontalLineTo(16f)
+        verticalLineTo(5f)
+        horizontalLineTo(15f)
+        verticalLineTo(10f)
+        lineTo(18f, 13f)
+        verticalLineTo(15f)
+        horizontalLineTo(13f)
+        verticalLineTo(21f)
+        horizontalLineTo(11f)
+        verticalLineTo(15f)
+        horizontalLineTo(6f)
+        verticalLineTo(13f)
+        lineTo(9f, 10f)
+        verticalLineTo(5f)
+        horizontalLineTo(8f)
+        close()
+    }
 
     private fun icon(name: String, block: androidx.compose.ui.graphics.vector.PathBuilder.() -> Unit) =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {

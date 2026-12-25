@@ -23,12 +23,16 @@ fun HistoryPeriod.label() =
     }
 
 @Composable
-fun PeriodSelector(selected: HistoryPeriod, onSelect: (HistoryPeriod) -> Unit) {
+fun PeriodSelector(selected: HistoryPeriod, onSelect: (HistoryPeriod) -> Unit) =
+    PeriodSelector(selected, true, onSelect)
+
+@Composable
+fun PeriodSelector(selected: HistoryPeriod, includeAll: Boolean, onSelect: (HistoryPeriod) -> Unit) {
     Row(
         Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        HistoryPeriod.entries.forEach { value ->
+        HistoryPeriod.entries.filter { includeAll || it != HistoryPeriod.ALL }.forEach { value ->
             FilterChip(
                 selected == value,
                 { onSelect(value) },
