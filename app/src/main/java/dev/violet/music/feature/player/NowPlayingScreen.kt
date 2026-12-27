@@ -1,19 +1,29 @@
 package dev.violet.music.feature.player
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.verticalDrag
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -36,7 +46,9 @@ import dev.violet.music.core.ui.MessageCard
 import dev.violet.music.core.ui.PlaybackIcons
 import dev.violet.music.core.ui.VioletIcons
 import dev.violet.music.core.ui.formatDuration
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
 internal const val NOW_PLAYING_ARTWORK_TAG = "now-playing-artwork"
 
@@ -72,8 +84,17 @@ fun NowPlayingScreen(
     }
     val coverSize = (availableHeight - 410.dp).coerceIn(144.dp, 420.dp)
     val color by animateColorAsState(background, label = "Artwork background")
+    val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val close by rememberUpdatedState(onBack)
+    var pulled by remember { mutableFloatStateOf(0f) }
+    var closing by remember { mutableStateOf(false) }
+    var settling by remember { mutableStateOf<Job?>(null) }
     Column(
-        modifier = Modifier.fillMaxSize().background(
+        modifier = Modifier.fillMaxSize().graphicsLayer {
+            translationY = pulled
+            alpha = 1f - 0.5f * (pulled / size.height).coerceIn(0f, 1f)
+        }.background(
             Brush.verticalGradient(listOf(color, colors.background))
         ),
     ) {
@@ -87,6 +108,7 @@ fun NowPlayingScreen(
         }
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
+            state = list,
             horizontalAlignment = Alignment.CenterHorizontally,
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -111,7 +133,23 @@ fun NowPlayingScreen(
                         current.artworkUri,
                         modifier = Modifier.widthIn(max = coverSize).fillMaxWidth().aspectRatio(1f)
                             .testTag(NOW_PLAYING_ARTWORK_TAG)
-                            .swipeTracks(current.occurrenceId, canSwipePrevious, canSwipeNext, layoutDirection, controller),
+                            .swipeTracks(current.occurrenceId, canSwipePrevious, canSwipeNext, layoutDirection, controller)
+                            .swipeDown(
+                                canStart = { !closing && !list.canScrollBackward },
+                                onPull = {
+                                    settling?.cancel()
+                                    pulled = it
+                                },
+                                onRelease = { dismissed ->
+                                    if (dismissed) {
+                                        // The exit transition continues from where the finger left the screen.
+                                        closing = true
+                                        close()
+                                    } else {
+                                        settling = scope.launch { animate(pulled, 0f) { value, _ -> pulled = value } }
+                                    }
+                                },
+                            ),
                         revision = current.artworkVersion,
                     )
                 }
@@ -203,6 +241,44 @@ internal fun Modifier.swipeTracks(
                 }
             },
         ) { _, delta -> distance += delta }
+    }
+}
+
+/** Reports a downward drag. An upward one stays with the list, as does every drag while [canStart] is false. */
+private fun Modifier.swipeDown(
+    canStart: () -> Boolean,
+    onPull: (Float) -> Unit,
+    onRelease: (dismissed: Boolean) -> Unit,
+) = pointerInput(Unit) {
+    val minimumDistance = 96.dp.toPx()
+    val flingVelocity = 800.dp.toPx()
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        if (!canStart()) return@awaitEachGesture
+        var distance = 0f
+        val start = awaitVerticalTouchSlopOrCancellation(down.id) { change, overSlop ->
+            if (overSlop > 0f) {
+                change.consume()
+                distance = overSlop
+            }
+        } ?: return@awaitEachGesture
+        // The artwork moves with the finger, so speed is measured on the distance and not on its own coordinates.
+        val tracker = VelocityTracker()
+        var dismissed = false
+        try {
+            tracker.addPosition(start.uptimeMillis, Offset(0f, distance))
+            onPull(distance)
+            val finished = verticalDrag(start.id) { change ->
+                distance = (distance + change.positionChange().y).coerceAtLeast(0f)
+                change.consume()
+                tracker.addPosition(change.uptimeMillis, Offset(0f, distance))
+                onPull(distance)
+            }
+            val velocity = tracker.calculateVelocity().y
+            dismissed = finished && (velocity >= flingVelocity || distance >= minimumDistance && velocity > -flingVelocity)
+        } finally {
+            onRelease(dismissed)
+        }
     }
 }
 

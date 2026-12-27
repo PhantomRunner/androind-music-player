@@ -1,8 +1,11 @@
 package dev.violet.music
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertIsDisplayed
@@ -13,7 +16,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.violet.music.core.model.ArtistCredit
 import dev.violet.music.core.model.TrackFilter
@@ -28,6 +33,7 @@ import dev.violet.music.feature.player.NowPlayingScreen
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -112,26 +118,93 @@ class PlayerArtworkSwipeUiTest {
         }
     }
 
-    private fun showPlayer(controller: RecordingPlayback, direction: LayoutDirection = LayoutDirection.Ltr) {
+    @Test
+    fun longDownwardSwipeClosesPlayerOnceAndKeepsTrack() {
+        val controller = RecordingPlayback(1, RepeatMode.OFF)
+        showPlayer(controller)
+        pullArtwork(160.dp, 600)
+        compose.runOnIdle { assertEquals(1, closed) }
+        pullArtwork(160.dp, 600)
+        compose.runOnIdle {
+            assertEquals(1, closed)
+            assertEquals(emptyList<String>(), controller.actions)
+        }
+    }
+
+    @Test
+    fun quickDownwardFlingClosesPlayer() {
+        showPlayer(RecordingPlayback(1, RepeatMode.OFF))
+        pullArtwork(72.dp, 48)
+        compose.runOnIdle { assertEquals(1, closed) }
+    }
+
+    @Test
+    fun shortUpwardAndCancelledPullsReturnPlayerToItsPlace() {
+        showPlayer(RecordingPlayback(1, RepeatMode.OFF))
+        val artwork = compose.onNodeWithTag(NOW_PLAYING_ARTWORK_TAG)
+        val top = artwork.fetchSemanticsNode().positionInRoot.y
+        pullArtwork(48.dp, 600)
+        artwork.performTouchInput {
+            down(center)
+            repeat(8) { moveBy(Offset(0f, 20.dp.toPx())) }
+        }
+        compose.waitForIdle()
+        assertTrue(artwork.fetchSemanticsNode().positionInRoot.y > top + 50)
+        artwork.performTouchInput { cancel() }
+        compose.waitForIdle()
+        assertEquals(top, artwork.fetchSemanticsNode().positionInRoot.y, 1f)
+        pullArtwork((-160).dp, 600)
+        compose.runOnIdle { assertEquals(0, closed) }
+    }
+
+    @Test
+    fun scrolledPlayerScrollsBackBeforeItCanBeClosed() {
+        showPlayer(RecordingPlayback(1, RepeatMode.OFF), height = 280.dp)
+        val artwork = compose.onNodeWithTag(NOW_PLAYING_ARTWORK_TAG)
+        val top = artwork.fetchSemanticsNode().positionInRoot.y
+        pullArtwork((-60).dp, 600)
+        compose.waitForIdle()
+        assertTrue(artwork.fetchSemanticsNode().positionInRoot.y < top)
+        pullArtwork(160.dp, 600)
+        compose.waitForIdle()
+        assertEquals(top, artwork.fetchSemanticsNode().positionInRoot.y, 1f)
+        assertEquals(0, closed)
+        pullArtwork(160.dp, 600)
+        compose.runOnIdle { assertEquals(1, closed) }
+    }
+
+    private var closed = 0
+
+    private fun pullArtwork(distance: Dp, durationMillis: Long) {
+        compose.onNodeWithTag(NOW_PLAYING_ARTWORK_TAG).performTouchInput {
+            swipe(center, center + Offset(0f, distance.toPx()), durationMillis)
+        }
+    }
+
+    private fun showPlayer(
+        controller: RecordingPlayback,
+        direction: LayoutDirection = LayoutDirection.Ltr,
+        height: Dp = Dp.Unspecified,
+    ) {
         val credits = MutableStateFlow(emptyList<ArtistCredit>())
         compose.setContent {
             val state by controller.state.collectAsState()
             CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                VioletTheme {
+                VioletTheme { Box(Modifier.height(height)) {
                     NowPlayingScreen(
                         state = state,
                         controller = controller,
                         track = null,
                         onMenu = {},
                         onFavourite = {},
-                        onBack = {},
+                        onBack = { closed++ },
                         onArtist = {},
                         credits = credits,
                         tint = 0xFF101116.toInt(),
                         onLyrics = {},
                         onQueue = {},
                     )
-                }
+                } }
             }
         }
     }

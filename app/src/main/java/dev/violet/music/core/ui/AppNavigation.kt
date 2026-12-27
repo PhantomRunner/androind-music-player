@@ -70,7 +70,12 @@ fun AppNavigation(
             nav.openMainTab("library")
         } else nav.navigate("collection/$kind") { launchSingleTop = true }
     }
-    NavHost(nav, startDestination = "home") {
+    NavHost(
+        nav,
+        startDestination = "home",
+        // The screen under the player must be there by the time the player has slid away.
+        popEnterTransition = { fadeIn(tween(if (initialState.destination.route == "now-playing") 180 else 700)) },
+    ) {
         composable("home") {
             val homeState by home.uiState.collectAsStateWithLifecycle()
             val pins by library.pins.collectAsStateWithLifecycle()
@@ -362,7 +367,8 @@ fun AppNavigation(
                 currentTrack,
                 { onTrackMenu(it, null, playback.current?.occurrenceId) },
                 onFavourite = { collections.favourite(it.id, !it.isFavourite) },
-                onBack = { nav.popBackStack() },
+                // A second tap or swipe during the exit animation must not close the next screen too.
+                onBack = { if (nav.currentDestination?.route == "now-playing") nav.popBackStack() },
                 onArtist = ::artist,
                 credits = player.credits,
                 tint = artworkTint,
