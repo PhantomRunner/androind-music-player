@@ -14,10 +14,10 @@
 2. Соберите APK (PowerShell, нужна JDK 21):
 
    ```powershell
-   $env:JAVA_HOME="$env:USERPROFILE\.jdks\jbr-21.0.11"; .\gradlew.bat :app:assemblePersonal
+   $env:JAVA_HOME="$env:USERPROFILE\.jdks\jbr-21.0.11"; .\gradlew.bat :app:assembleStandardPersonal :app:assembleObserverPersonal
    ```
 
-3. [Создайте релиз на GitHub](https://github.com/PhantomRunner/androind-music-player/releases/new) с тегом `v1.0.1`, приложите `app/build/outputs/apk/personal/app-personal.apk` и нажмите Publish. Pre-release не отмечайте: такие релизы приложение пропускает.
+3. [Создайте релиз на GitHub](https://github.com/PhantomRunner/androind-music-player/releases/new) с тегом `v1.0.1`, приложите оба файла и нажмите Publish: `app/build/outputs/apk/standard/personal/app-standard-personal.apk` и `app/build/outputs/apk/observer/personal/app-observer-personal.apk`. Слова `standard` и `observer` в именах не убирайте: по ним каждое приложение находит своё обновление. Pre-release не отмечайте: такие релизы приложение пропускает.
 
 ## Ключ подписи
 
@@ -37,4 +37,4 @@ Android пишет «Приложение не установлено» или �
 
 Без резервной копии плейлисты и история сотрутся.
 
-Сборка через GitHub Actions необязательна. Она описана в [README.md](README.md).
+Сборка через GitHub Actions необязательна. Она описана в [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).

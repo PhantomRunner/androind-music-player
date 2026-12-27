@@ -15,22 +15,29 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.violet.music.core.data.LibraryPins
+import dev.violet.music.core.model.AppTheme
 import dev.violet.music.core.model.EqualizerPreset
 import dev.violet.music.core.model.HistoryPeriod
+import dev.violet.music.core.model.LibraryPreferences
 import dev.violet.music.core.model.ListeningStats
 import dev.violet.music.core.model.ListeningTotals
 import dev.violet.music.core.model.RankedListening
@@ -38,8 +45,11 @@ import dev.violet.music.core.model.SoundSettings
 import dev.violet.music.core.ui.theme.VioletTheme
 import dev.violet.music.core.update.UpdateState
 import dev.violet.music.core.update.UpdateStep
+import dev.violet.music.feature.home.HomeScreen
+import dev.violet.music.feature.home.HomeUiState
 import dev.violet.music.feature.library.LibraryUiState
 import dev.violet.music.feature.settings.SettingsScreen
+import dev.violet.music.feature.settings.label
 import dev.violet.music.feature.update.UpdateSection
 import dev.violet.music.feature.update.updateStatus
 import dev.violet.music.feature.sound.BAND_SLIDER_TAG
@@ -152,6 +162,47 @@ class ScreenTest {
     }
 
     @Test
+    fun welcomeAndIconShowTheBrandOfThisEdition() {
+        compose.setContent {
+            VioletTheme {
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    HomeScreen(HomeUiState(loading = false), LibraryUiState(loading = false), {}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> },
+                        { _, _ -> }, null, {}, LibraryPins(), emptyList(), {})
+                }
+            }
+        }
+        save("welcome", screen())
+        val observer = BuildConfig.FLAVOR == "observer"
+        compose.onAllNodesWithText("I simply", substring = true).assertCountEquals(if (observer) 1 else 0)
+        assertEquals(if (observer) "Crimson Music" else "Local Music", context.getString(R.string.app_name))
+        val icon = Bitmap.createBitmap(432, 432, Bitmap.Config.ARGB_8888)
+        requireNotNull(context.getDrawable(R.mipmap.ic_launcher)).apply { setBounds(0, 0, 432, 432) }.draw(android.graphics.Canvas(icon))
+        save("icon", icon)
+        val mono = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+        requireNotNull(context.getDrawable(R.drawable.ic_mono)).apply { setBounds(0, 0, 96, 96) }.draw(android.graphics.Canvas(mono))
+        save("icon-mono", mono)
+    }
+
+    @Test
+    fun everyThemeCanBeChosen() {
+        var theme by mutableStateOf(AppTheme.Default)
+        compose.setContent {
+            VioletTheme(theme) {
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    SettingsScreen(LibraryUiState(hasPermission = true, preferences = LibraryPreferences(theme = theme)), {}, {}, {},
+                        onTheme = { theme = it }, updateStatus = updateStatus(UpdateState()))
+                }
+            }
+        }
+        compose.onNodeWithText(context.getString(R.string.theme_title)).performClick()
+        for (choice in AppTheme.entries) {
+            compose.onNode(isSelectable() and hasText(context.getString(choice.label()))).performScrollTo().performClick()
+            assertEquals(choice, theme)
+            save("theme-${choice.name.lowercase()}", screen())
+        }
+    }
+
+    @Test
     fun recapListsTheTopOfEachRanking() {
         val rows = (1..8).map { RankedListening("$it", "Имя $it", 9L - it, 60_000) }
         val state = StatsUiState(false, period = HistoryPeriod.WEEK,
@@ -174,7 +225,7 @@ class ScreenTest {
     }
 
     private fun save(name: String, bitmap: Bitmap) {
-        val directory = File("build/outputs/screens").apply { mkdirs() }
+        val directory = File("build/outputs/screens/${BuildConfig.FLAVOR}").apply { mkdirs() }
         File(directory, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

@@ -35,6 +35,7 @@ import dev.violet.music.core.ui.SectionTitle
 import dev.violet.music.core.ui.SwitchSetting
 import dev.violet.music.core.ui.VioletIcons
 import dev.violet.music.core.ui.label
+import dev.violet.music.core.ui.theme.AboutSignature
 import dev.violet.music.core.ui.theme.VioletLayout
 import dev.violet.music.core.ui.trackCountLabel
 import dev.violet.music.feature.library.LibraryUiState
@@ -150,6 +151,7 @@ fun SettingsScreen(
                         Section.ABOUT -> {
                             Note(stringResource(R.string.about_description))
                             Note(stringResource(R.string.privacy_description))
+                            AboutSignature()
                         }
                     }
                 }

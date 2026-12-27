@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp" android:height="96dp" android:viewportWidth="96" android:viewportHeight="96">
+    <!-- Level bars. The art stays inside the circle that the splash screen may cut. -->
+    <group android:name="bars" android:pivotX="48" android:pivotY="48">
+        <path android:fillColor="#7764D8" android:pathData="M20,42A4,4 0,0 1,28 42V54A4,4 0,0 1,20 54Z"/>
+        <path android:fillColor="#8F78E9" android:pathData="M32,32A4,4 0,0 1,40 32V64A4,4 0,0 1,32 64Z"/>
+        <path android:fillColor="#A78BFA" android:pathData="M44,23A4,4 0,0 1,52 23V73A4,4 0,0 1,44 73Z"/>
+        <path android:fillColor="#8F78E9" android:pathData="M56,36A4,4 0,0 1,64 36V60A4,4 0,0 1,56 60Z"/>
+        <path android:fillColor="#7764D8" android:pathData="M68,45A4,4 0,0 1,76 45V51A4,4 0,0 1,68 51Z"/>
+    </group>
+</vector>

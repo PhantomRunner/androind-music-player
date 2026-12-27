@@ -1,5 +1,6 @@
 package dev.violet.music.core.model
 
+import dev.violet.music.BuildConfig
 import java.time.Instant
 import java.time.ZoneId
 
@@ -85,14 +86,22 @@ data class ListeningStats(
     val hasOlderDays: Boolean = false,
 )
 
-enum class AppTheme { CRIMSON, MIDNIGHT_VIOLET, COPPER_DUSK }
+/** Names are saved in settings and backups, so they never change. */
+enum class AppTheme {
+    CRIMSON, MIDNIGHT_VIOLET, COPPER_DUSK, OCEAN, FOREST, ROSE, BLACK;
+
+    companion object {
+        /** Used until the listener chooses a theme. */
+        val Default = if (BuildConfig.FLAVOR == "observer") CRIMSON else MIDNIGHT_VIOLET
+    }
+}
 
 data class LibraryPreferences(
     val period: HistoryPeriod = HistoryPeriod.MONTH,
     val modes: Map<LibraryCategory, DisplayMode> = emptyMap(),
     val sorts: Map<LibraryCategory, String> = emptyMap(),
     val normalizeLoudness: Boolean = false,
-    val theme: AppTheme = AppTheme.CRIMSON,
+    val theme: AppTheme = AppTheme.Default,
     val softTransitionsEnabled: Boolean = false,
     val autoplay: Boolean = true,
 ) {

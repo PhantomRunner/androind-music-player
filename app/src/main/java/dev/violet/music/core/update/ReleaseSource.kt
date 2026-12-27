@@ -43,7 +43,7 @@ class GitHubReleases @Inject constructor() : ReleaseSource {
                 }
             }
             try {
-                parseRelease(body.toString("UTF-8"), repository)
+                parseRelease(body.toString("UTF-8"), repository, BuildConfig.FLAVOR)
             } catch (error: org.json.JSONException) {
                 throw IOException(error)
             }

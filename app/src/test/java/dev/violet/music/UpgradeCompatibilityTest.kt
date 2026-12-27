@@ -1,6 +1,8 @@
 package dev.violet.music
 
 import android.app.Application
+import android.content.ComponentName
+import android.content.Intent
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -14,6 +16,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.xmlpull.v1.XmlPullParser
 
 /** Guards what an installed app needs to accept the next version and keep its data. */
 @RunWith(AndroidJUnit4::class)
@@ -37,11 +40,23 @@ class UpgradeCompatibilityTest {
 
     @Test
     fun packageIdentityNeverChanges() {
-        assertEquals("dev.violet.music", BuildConfig.APPLICATION_ID)
+        val identities = mapOf("observer" to "dev.violet.music", "standard" to "dev.violet.player")
+        assertEquals(identities[BuildConfig.FLAVOR], BuildConfig.APPLICATION_ID)
         // Version 0.4.0 used code 5.
         assertTrue(BuildConfig.VERSION_CODE > 5)
         val (major, minor, patch) = BuildConfig.VERSION_NAME.split('.').map(String::toInt)
         assertEquals(major * 10_000 + minor * 100 + patch, BuildConfig.VERSION_CODE)
+    }
+
+    @Test
+    fun shortcutsOpenThisEdition() {
+        val parser = context.resources.getXml(R.xml.shortcuts)
+        val targets = buildList {
+            while (parser.next() != XmlPullParser.END_DOCUMENT)
+                if (parser.eventType == XmlPullParser.START_TAG && parser.name == "intent")
+                    add(Intent.parseIntent(context.resources, parser, parser).component)
+        }
+        assertEquals(List(3) { ComponentName(context, MainActivity::class.java) }, targets)
     }
 
     @Test

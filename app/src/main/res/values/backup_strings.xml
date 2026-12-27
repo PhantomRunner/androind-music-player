@@ -9,7 +9,7 @@
     <string name="backup_merge">Existing playlists and preferences keep their current edits. You can reconnect missing files later.</string>
     <string name="backup_saved">Backup saved</string>
     <string name="backup_restored">Collection restored</string>
-    <string name="backup_read_error">This backup could not be read. Choose a valid Crimson Music backup.</string>
+    <string name="backup_read_error">This backup could not be read. Choose a backup made by this app.</string>
     <string name="backup_write_error">Could not save the backup. Check available storage and try again.</string>
     <string name="backup_restore_error">Could not restore the collection. Try again.</string>
     <string name="home_find_music">Find music on this device</string>
@@ -28,4 +28,8 @@
     <string name="soft_transitions_description">Fade the end and the start of tracks. Albums play through unchanged.</string>
     <string name="theme_midnight_violet">Midnight Violet</string>
     <string name="theme_copper_dusk">Copper Dusk</string>
+    <string name="theme_ocean">Ocean</string>
+    <string name="theme_forest">Forest</string>
+    <string name="theme_rose">Rose</string>
+    <string name="theme_black">Black</string>
 </resources>

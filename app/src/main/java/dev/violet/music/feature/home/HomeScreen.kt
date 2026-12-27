@@ -229,8 +229,7 @@ private fun Welcome(grant: () -> Unit, settings: () -> Unit, onImport: () -> Uni
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Image(painterResource(R.drawable.ic_app), null, Modifier.size(156.dp))
-        Text(stringResource(R.string.observer_edition), style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
+        dev.violet.music.core.ui.theme.WelcomeSignature()
         Text(stringResource(R.string.start_listening), style = MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center)
         Text(stringResource(R.string.welcome_access), color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -136,7 +136,7 @@ class PlaybackWidgetRenderer @Inject constructor(
         return RemoteViews(context.packageName, R.layout.playback_widget).apply {
             setTextViewText(R.id.widget_title, state?.title ?: context.getString(R.string.nothing_playing))
             setTextViewText(R.id.widget_artist, state?.artist ?: context.getString(R.string.choose_track))
-            if (artwork == null) setImageViewResource(R.id.widget_artwork, R.drawable.observer_mono)
+            if (artwork == null) setImageViewResource(R.id.widget_artwork, R.drawable.ic_mono)
             else setImageViewBitmap(R.id.widget_artwork, artwork)
             val playing = state?.playing == true
             setImageViewResource(R.id.widget_play, if (playing) R.drawable.widget_pause else R.drawable.widget_play)

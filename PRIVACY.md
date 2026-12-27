@@ -2,7 +2,7 @@
 
 ## Русский
 
-Crimson Music не собирает данные о вас. В приложении нет рекламы, аналитики и аккаунтов.
+Приложение не собирает данные о вас. В приложении нет рекламы, аналитики и аккаунтов.
 
 - **Интернет** используется только для обновлений: раз в сутки приложение запрашивает у GitHub последнюю версию и скачивает её. GitHub при этом видит ваш IP-адрес. Сведения о музыке и прослушивании не передаются. Автоматическую проверку можно выключить в настройках.
 - **Доступ к аудио** нужен, чтобы найти и воспроизвести музыку на устройстве. Файлы и теги не изменяются.
@@ -12,7 +12,7 @@ Crimson Music не собирает данные о вас. В приложен�
 
 ## English
 
-Crimson Music does not collect data about you. It has no advertising, analytics or accounts.
+The app does not collect data about you. It has no advertising, analytics or accounts.
 
 - **Internet access** is used only for updates: once a day the app asks GitHub for the latest version and downloads it. GitHub sees your IP address. Nothing about your music or listening is sent. Automatic checks can be turned off in settings.
 - **Audio access** is used to find and play music on the device. Files and tags are never changed.

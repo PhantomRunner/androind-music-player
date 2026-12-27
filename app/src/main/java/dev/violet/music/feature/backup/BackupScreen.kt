@@ -41,7 +41,7 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
         TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
         SectionTitle(stringResource(R.string.backup_title))
         Text(stringResource(R.string.backup_description))
-        Button(onClick = { save.launch("crimson-music.zip") }, enabled = !state.busy) {
+        Button(onClick = { save.launch("music-backup.zip") }, enabled = !state.busy) {
             Text(stringResource(R.string.backup_save))
         }
         Button(

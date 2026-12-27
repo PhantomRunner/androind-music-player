@@ -1,6 +1,7 @@
 package dev.violet.music.core.playback
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.violet.music.BuildConfig
 import dev.violet.music.core.database.FavouriteEntity
 import dev.violet.music.core.database.PlaylistEntity
 import dev.violet.music.core.database.PlaylistEntryEntity
@@ -34,7 +35,7 @@ class PlaybackLibraryTest {
         assertTrue(album.mediaMetadata.isBrowsable == true)
         val tracks = library.children(album.mediaId, 0, 50).orEmpty()
         assertEquals(listOf("c", "b", "a"), tracks.map { it.mediaMetadata.title.toString() })
-        assertTrue(tracks.all { it.localConfiguration == null && it.mediaMetadata.artworkUri?.authority == "dev.violet.music.artwork" })
+        assertTrue(tracks.all { it.localConfiguration == null && it.mediaMetadata.artworkUri?.authority == "${BuildConfig.APPLICATION_ID}.artwork" })
         assertEquals(LibraryQueue(listOf("c", "b", "a"), 1), library.queue(tracks[1].mediaId))
         assertEquals("b", library.item(tracks[1].mediaId)?.mediaMetadata?.title.toString())
         assertEquals(listOf("b"), library.children(album.mediaId, 1, 1).orEmpty().map { it.mediaMetadata.title.toString() })

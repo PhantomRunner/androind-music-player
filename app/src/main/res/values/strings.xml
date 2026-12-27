@@ -51,7 +51,7 @@
     <string name="edit_artists">Correct artist credits</string>
     <string name="track_artists">Track artists</string>
     <string name="album_artists">Album artists</string>
-    <string name="artist_correction_hint">One artist per line. These changes stay in Crimson Music and never edit audio tags.</string>
+    <string name="artist_correction_hint">One artist per line. These changes stay in this app and never edit audio tags.</string>
     <string name="reset_credits">Reset to automatic credits</string>
     <string name="credit_metadata">Metadata</string>
     <string name="credit_inferred">Inferred</string>
@@ -84,7 +84,6 @@
     <string name="queue_track_actions">Track actions</string>
     <string name="music_format">Audio format · %1$s</string>
     <string name="duration_label">Duration · %1$s</string>
-    <string name="app_name">Crimson Music</string>
     <string name="home">Home</string>
     <string name="search">Search</string>
     <string name="library">Library</string>
@@ -111,7 +110,7 @@
     </plurals>
     <string name="unavailable">Unavailable on this device</string>
     <string name="permission_title">Bring your music in</string>
-    <string name="permission_description">Allow read-only access to audio so Crimson Music can find your music. Your files stay on your device. Saved catalogue entries remain if you decline.</string>
+    <string name="permission_description">Allow read-only access to audio so the app can find your music. Your files stay on your device. Saved catalogue entries remain if you decline.</string>
     <string name="grant_access">Allow music access</string>
     <string name="android_settings">Android settings</string>
     <string name="permission_denied">Audio access is needed to scan</string>
@@ -208,5 +207,5 @@
     <string name="move_down">Move down</string>
     <string name="remove_from_playlist">Remove from playlist</string>
     <string name="collection_error">Your collection could not be updated. Please try again.</string>
-    <string name="privacy_description">Your music stays yours. Crimson Music does not move files, change tags or copy audio into its catalogue.</string>
+    <string name="privacy_description">Your music stays yours. The app does not move files, change tags or copy audio into its catalogue.</string>
 </resources>

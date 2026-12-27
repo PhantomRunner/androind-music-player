@@ -28,6 +28,10 @@ internal fun AppTheme.label() = when (this) {
     AppTheme.CRIMSON -> R.string.theme_crimson
     AppTheme.MIDNIGHT_VIOLET -> R.string.theme_midnight_violet
     AppTheme.COPPER_DUSK -> R.string.theme_copper_dusk
+    AppTheme.OCEAN -> R.string.theme_ocean
+    AppTheme.FOREST -> R.string.theme_forest
+    AppTheme.ROSE -> R.string.theme_rose
+    AppTheme.BLACK -> R.string.theme_black
 }
 
 @Composable

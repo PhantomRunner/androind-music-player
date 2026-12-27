@@ -61,7 +61,7 @@ class SettingsRepository @Inject constructor(private val database: MusicDatabase
                         .toMap(),
                 normalizeLoudness = values["playback.replayGain"] == "true",
                 theme = AppTheme.entries.firstOrNull { it.name == values["appearance.theme"] }
-                    ?: AppTheme.CRIMSON,
+                    ?: AppTheme.Default,
                 softTransitionsEnabled = values[SOFT_TRANSITIONS] == "true",
                 autoplay = values["playback.autoplay"] != "false",
             )

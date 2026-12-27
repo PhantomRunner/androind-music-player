@@ -1,14 +1,10 @@
 package dev.violet.music.core.ui.theme
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.lerp
 import dev.violet.music.core.model.AppTheme
 
 private val Crimson = darkColorScheme(
@@ -101,10 +97,131 @@ private val CopperDusk = darkColorScheme(
     onErrorContainer = Color(0xFFFFDAD4),
 )
 
+/** Fills every role, so no part of the screen falls back to the default Material colours. */
+private fun darkPalette(
+    primary: Color,
+    onPrimary: Color,
+    primaryContainer: Color,
+    onPrimaryContainer: Color,
+    secondary: Color,
+    secondaryContainer: Color,
+    tertiary: Color,
+    background: Color,
+    surface: Color,
+    surfaceVariant: Color,
+    text: Color,
+    secondaryText: Color,
+    divider: Color,
+) = darkColorScheme(
+    primary = primary,
+    onPrimary = onPrimary,
+    primaryContainer = primaryContainer,
+    onPrimaryContainer = onPrimaryContainer,
+    inversePrimary = primaryContainer,
+    secondary = secondary,
+    onSecondary = background,
+    secondaryContainer = secondaryContainer,
+    onSecondaryContainer = text,
+    tertiary = tertiary,
+    onTertiary = background,
+    tertiaryContainer = secondaryContainer,
+    onTertiaryContainer = text,
+    background = background,
+    onBackground = text,
+    surface = surface,
+    onSurface = text,
+    surfaceVariant = surfaceVariant,
+    onSurfaceVariant = secondaryText,
+    surfaceTint = primaryContainer,
+    surfaceDim = background,
+    surfaceBright = surfaceVariant,
+    surfaceContainerLowest = background,
+    surfaceContainerLow = lerp(background, surface, 0.5f),
+    surfaceContainer = surface,
+    surfaceContainerHigh = lerp(surface, surfaceVariant, 0.4f),
+    surfaceContainerHighest = lerp(surface, surfaceVariant, 0.8f),
+    inverseSurface = text,
+    inverseOnSurface = background,
+    outline = lerp(secondaryText, surface, 0.25f),
+    outlineVariant = divider,
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF3B0907),
+    errorContainer = Color(0xFF6B2420),
+    onErrorContainer = Color(0xFFFFDAD6),
+)
+
+private val Ocean = darkPalette(
+    primary = Color(0xFF5CC8F5),
+    onPrimary = Color(0xFF04202E),
+    primaryContainer = Color(0xFF0B5C7D),
+    onPrimaryContainer = Color(0xFFDDF4FF),
+    secondary = Color(0xFF8FD6C8),
+    secondaryContainer = Color(0xFF123A4A),
+    tertiary = Color(0xFFC3C8F2),
+    background = Color(0xFF07131A),
+    surface = Color(0xFF0F222C),
+    surfaceVariant = Color(0xFF183441),
+    text = Color(0xFFEAF4F8),
+    secondaryText = Color(0xFF9DB8C4),
+    divider = Color(0xFF2C4A58),
+)
+
+private val Forest = darkPalette(
+    primary = Color(0xFF7FD69A),
+    onPrimary = Color(0xFF08210F),
+    primaryContainer = Color(0xFF1F6A3A),
+    onPrimaryContainer = Color(0xFFDFF7E5),
+    secondary = Color(0xFFD6D08A),
+    secondaryContainer = Color(0xFF23402C),
+    tertiary = Color(0xFF9AD3D0),
+    background = Color(0xFF0A140D),
+    surface = Color(0xFF142419),
+    surfaceVariant = Color(0xFF1F3626),
+    text = Color(0xFFECF4ED),
+    secondaryText = Color(0xFFA3BBA8),
+    divider = Color(0xFF34503C),
+)
+
+private val Rose = darkPalette(
+    primary = Color(0xFFF59AC0),
+    onPrimary = Color(0xFF330B1D),
+    primaryContainer = Color(0xFF8E3560),
+    onPrimaryContainer = Color(0xFFFFE3EE),
+    secondary = Color(0xFFD9B8F0),
+    secondaryContainer = Color(0xFF47243A),
+    tertiary = Color(0xFFF2C3A4),
+    background = Color(0xFF150C12),
+    surface = Color(0xFF26161F),
+    surfaceVariant = Color(0xFF392230),
+    text = Color(0xFFF8EDF2),
+    secondaryText = Color(0xFFC8A9B8),
+    divider = Color(0xFF573A4A),
+)
+
+private val Black = darkPalette(
+    primary = Color(0xFFE6E6E6),
+    onPrimary = Color(0xFF111111),
+    primaryContainer = Color(0xFF3A3A3A),
+    onPrimaryContainer = Color(0xFFFFFFFF),
+    secondary = Color(0xFFBDBDBD),
+    secondaryContainer = Color(0xFF2A2A2A),
+    tertiary = Color(0xFFC9C9C9),
+    background = Color(0xFF000000),
+    surface = Color(0xFF121212),
+    surfaceVariant = Color(0xFF1F1F1F),
+    text = Color(0xFFF2F2F2),
+    secondaryText = Color(0xFFA6A6A6),
+    divider = Color(0xFF333333),
+)
+
 fun appPalette(theme: AppTheme) = when (theme) {
     AppTheme.CRIMSON -> Crimson
     AppTheme.MIDNIGHT_VIOLET -> MidnightViolet
     AppTheme.COPPER_DUSK -> CopperDusk
+    AppTheme.OCEAN -> Ocean
+    AppTheme.FOREST -> Forest
+    AppTheme.ROSE -> Rose
+    AppTheme.BLACK -> Black
 }
 
 @Composable
@@ -113,18 +230,7 @@ fun actionButtonColors() = androidx.compose.material3.ButtonDefaults.buttonColor
     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
 )
 
-private val VioletTypography = Typography(
-    headlineLarge = TextStyle(
-        fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
-        fontSize = 32.sp, lineHeight = 38.sp,
-    ),
-    headlineMedium = TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.5).sp),
-    titleLarge = TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, lineHeight = 28.sp),
-    labelMedium = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 16.sp),
-    titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 24.sp),
-)
-
 @Composable
-fun VioletTheme(theme: AppTheme = AppTheme.CRIMSON, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = appPalette(theme), typography = VioletTypography, content = content)
+fun VioletTheme(theme: AppTheme = AppTheme.Default, content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = appPalette(theme), typography = BrandTypography, content = content)
 }

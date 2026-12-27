@@ -19,7 +19,7 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then echo "present=true" >> "$GITHUB_OUTPUT"
-          else echo "::notice::No signing secrets, so nothing is built. See README.md."; fi
+          else echo "::notice::No signing secrets, so nothing is built. See docs/DEVELOPMENT.md."; fi
 
   release:
     needs: key
@@ -65,22 +65,29 @@ jobs:
           ./gradlew :app:verifySigningKey --no-configuration-cache 2>&1 | tee build.log
 
       - name: Test
-        run: ./gradlew :app:testDebugUnitTest --no-configuration-cache 2>&1 | tee build.log
+        run: ./gradlew :app:testObserverDebugUnitTest :app:testStandardDebugUnitTest --no-configuration-cache 2>&1 | tee build.log
 
       - name: Build
-        run: ./gradlew :app:assembleRelease --no-configuration-cache 2>&1 | tee build.log
+        run: ./gradlew :app:assembleObserverRelease :app:assembleStandardRelease --no-configuration-cache 2>&1 | tee build.log
 
       - name: Verify the signature
         run: |
           mkdir dist
-          cp app/build/outputs/apk/release/app-release.apk "dist/crimson-music-$GITHUB_REF_NAME.apk"
-          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs dist/*.apk
+          # The updater in each app looks for its edition in the file name.
+          cp app/build/outputs/apk/observer/release/app-observer-release.apk "dist/crimson-music-observer-$GITHUB_REF_NAME.apk"
+          # Versions 1.0.0 to 1.2.0 take any APK. They get 1.3.0 alone, which can tell the editions apart.
+          if [ "$GITHUB_REF_NAME" != v1.3.0 ]; then
+            cp app/build/outputs/apk/standard/release/app-standard-release.apk "dist/local-music-standard-$GITHUB_REF_NAME.apk"
+          fi
+          for apk in dist/*.apk; do
+            "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$apk"
+          done
 
       - name: Keep the R8 mapping
         uses: actions/upload-artifact@v4
         with:
           name: mapping-${{ github.ref_name }}
-          path: app/build/outputs/mapping/release/mapping.txt
+          path: app/build/outputs/mapping/*Release/mapping.txt
           retention-days: 90
 
       - name: Publish
@@ -88,7 +95,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           awk -v heading="## ${GITHUB_REF_NAME#v}" '$0 == heading {found=1; next} found && /^## / {exit} found' CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" dist/*.apk --title "Crimson Music ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
+          gh release create "$GITHUB_REF_NAME" dist/*.apk --title "${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
 
       # The log needs a GitHub login, an annotation on the run page does not.
       - name: Explain the failure

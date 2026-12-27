@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name" translatable="false">Crimson Music</string>
+    <string name="brand_phrase" translatable="false">I simply… am.</string>
+    <string name="brand_motto" translatable="false">OBSERVE. UNDERSTAND. EVOLVE.</string>
+    <string name="edition_label" translatable="false">THE OBSERVER EDITION</string>
+    <color name="window_background">#090402</color>
+    <color name="brand_accent">#FF4658</color>
+    <color name="brand_surface">#250A0E</color>
+    <color name="widget_text">#F2E3DB</color>
+    <color name="widget_text_secondary">#B47E77</color>
+</resources>

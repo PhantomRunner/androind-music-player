@@ -13,13 +13,13 @@ plugins {
 
 // The only number to change for a release. Android refuses an update whose versionCode is not higher,
 // so the code is derived from the name: 1.2.3 becomes 10203.
-val appVersion = "1.2.0"
+val appVersion = "1.3.0"
 val appVersionCode = appVersion.split('.').map(String::toInt).let { parts ->
     require(parts.size == 3 && parts.all { it in 0..99 }) { "appVersion must look like 1.2.3 with parts up to 99" }
     parts[0] * 10_000 + parts[1] * 100 + parts[2]
 }
 
-// The upload key and its passwords stay outside the repository. See README.md.
+// The upload key and its passwords stay outside the repository. See docs/DEVELOPMENT.md.
 val keystoreFile = rootProject.file("keystore.properties")
 val keystore = Properties().apply { if (keystoreFile.exists()) keystoreFile.inputStream().use(::load) }
 
@@ -30,13 +30,24 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "dev.violet.music"
         minSdk = 26
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersion
         buildConfigField("String", "UPDATE_REPOSITORY", "\"PhantomRunner/androind-music-player\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // One code base, two apps. Name, icon and colours are in src/<edition>/res. An applicationId never changes:
+    // phones would treat the result as a different app and stop updating.
+    flavorDimensions += "edition"
+    productFlavors {
+        create("observer") { applicationId = "dev.violet.music" }
+        create("standard") {
+            applicationId = "dev.violet.player"
+            isDefault = true
+        }
+        configureEach { resValue("string", "application_id", applicationId!!) }
     }
 
     signingConfigs {
@@ -131,7 +142,8 @@ val verifySigningKey = tasks.register<VerifySigningKey>("verifySigningKey") {
     expected.set(layout.projectDirectory.file("signing-certificate.sha256"))
 }
 tasks.configureEach {
-    if (name == "prePersonalBuild" || (name == "preReleaseBuild" && keystoreFile.exists())) dependsOn(verifySigningKey)
+    val signed = name.endsWith("PersonalBuild") || (name.endsWith("ReleaseBuild") && keystoreFile.exists())
+    if (name.startsWith("pre") && signed) dependsOn(verifySigningKey)
 }
 
 kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }

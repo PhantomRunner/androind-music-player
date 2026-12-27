@@ -15,7 +15,7 @@
         android:layout_height="52dp"
         android:importantForAccessibility="no"
         android:scaleType="centerCrop"
-        android:src="@drawable/observer_mono" />
+        android:src="@drawable/ic_mono" />
 
     <LinearLayout
         android:layout_width="0dp"

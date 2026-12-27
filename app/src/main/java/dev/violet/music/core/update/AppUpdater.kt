@@ -195,7 +195,7 @@ class AppUpdater @Inject constructor(
         )
         manager.notify(
             NOTIFICATION_ID,
-            Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.observer_mono)
+            Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_mono)
                 .setContentTitle(context.getString(R.string.update_ready, version))
                 .setContentText(context.getString(R.string.update_notification))
                 .setContentIntent(open).setAutoCancel(true).build(),

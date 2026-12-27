@@ -539,7 +539,7 @@ class PlaybackService : MediaLibraryService() {
             )
         )
         val notification = Notification.Builder(this, channel)
-            .setSmallIcon(R.drawable.observer_mono)
+            .setSmallIcon(R.drawable.ic_mono)
             .setContentTitle(getString(R.string.app_name))
             .build()
         return try {

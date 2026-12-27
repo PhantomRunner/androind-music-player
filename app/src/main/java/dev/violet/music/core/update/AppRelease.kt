@@ -11,18 +11,22 @@ data class AppRelease(val version: String, val url: String, val size: Long, val 
     val fileKey get() = "$version:$size:$sha256"
 }
 
-/** Null when the release has no usable APK or its tag is not a plain version. */
-internal fun parseRelease(json: String, repository: String): AppRelease? {
+/**
+ * Null when the release has no APK of this [edition] or its tag is not a plain version.
+ * The file name must contain the edition as a word, as in local-music-standard-v1.3.0.apk.
+ */
+internal fun parseRelease(json: String, repository: String, edition: String): AppRelease? {
     val release = JSONObject(json)
     if (release.optBoolean("draft") || release.optBoolean("prerelease")) return null
     val version = versionPattern.matchEntire(release.optString("tag_name"))?.groupValues?.get(1) ?: return null
     val assets = release.optJSONArray("assets") ?: return null
     return (0 until assets.length()).map(assets::getJSONObject).firstNotNullOfOrNull { asset ->
         val url = asset.optString("browser_download_url")
+        val name = asset.optString("name")
         val size = asset.optLong("size")
         // Only a file of this repository, whatever the response says.
         if (!url.startsWith("https://github.com/$repository/releases/download/") ||
-            !asset.optString("name").endsWith(".apk") || size !in 1..MAX_APK_BYTES
+            !name.endsWith(".apk") || edition !in name.split('-', '.') || size !in 1..MAX_APK_BYTES
         ) null
         else AppRelease(version, url, size, asset.optString("digest").takeIf { it.startsWith("sha256:") }?.drop(7)?.lowercase())
     }

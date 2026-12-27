@@ -215,19 +215,38 @@ class AppUpdaterTest {
 
     @Test
     fun readsOnlyStableReleasesOfThisRepository() {
-        fun json(tag: String = "v1.2.0", url: String = "https://github.com/$REPOSITORY/releases/download/v1.2.0/app.apk", extra: String = "") =
+        fun json(tag: String = "v1.2.0", url: String = "https://github.com/$REPOSITORY/releases/download/v1.2.0/app-observer.apk", extra: String = "") =
             """{"tag_name":"$tag","draft":false$extra,"assets":[
                 {"name":"notes.txt","size":5,"browser_download_url":"https://github.com/$REPOSITORY/releases/download/v1.2.0/notes.txt"},
-                {"name":"app.apk","size":10,"digest":"sha256:AB","browser_download_url":"$url"}]}"""
+                {"name":"app-observer.apk","size":10,"digest":"sha256:AB","browser_download_url":"$url"}]}"""
         assertEquals(
-            AppRelease("1.2.0", "https://github.com/$REPOSITORY/releases/download/v1.2.0/app.apk", 10, "ab"),
-            parseRelease(json(), REPOSITORY),
+            AppRelease("1.2.0", "https://github.com/$REPOSITORY/releases/download/v1.2.0/app-observer.apk", 10, "ab"),
+            parseRelease(json(), REPOSITORY, "observer"),
         )
-        assertNull(parseRelease(json(tag = "v1.2.0-beta"), REPOSITORY))
-        assertNull(parseRelease(json(tag = "../evil"), REPOSITORY))
-        assertNull(parseRelease(json(url = "https://example.test/app.apk"), REPOSITORY))
-        assertNull(parseRelease(json(extra = ",\"prerelease\":true"), REPOSITORY))
+        assertNull(parseRelease(json(tag = "v1.2.0-beta"), REPOSITORY, "observer"))
+        assertNull(parseRelease(json(tag = "../evil"), REPOSITORY, "observer"))
+        assertNull(parseRelease(json(url = "https://example.test/app.apk"), REPOSITORY, "observer"))
+        assertNull(parseRelease(json(extra = ",\"prerelease\":true"), REPOSITORY, "observer"))
         assertTrue(isNewerVersion("1.10.0", "1.9.9") && isNewerVersion("2", "1.9") && isNewerVersion("1.0.1", "1.0"))
         assertFalse(isNewerVersion("1.0.0", "1.0") || isNewerVersion("0.9", "1.0.0") || isNewerVersion("latest", "1.0"))
+    }
+
+    @Test
+    fun eachEditionTakesOnlyItsOwnFile() {
+        fun json(vararg names: String) = """{"tag_name":"v1.3.1","assets":[${names.joinToString { name ->
+            """{"name":"$name","size":10,"browser_download_url":"https://github.com/$REPOSITORY/releases/download/v1.3.1/$name"}"""
+        }}]}"""
+        fun file(edition: String, vararg names: String) =
+            parseRelease(json(*names), REPOSITORY, edition)?.url?.substringAfterLast('/')
+        val observer = "crimson-music-observer-v1.3.1.apk"
+        val standard = "local-music-standard-v1.3.1.apk"
+        for (order in listOf(arrayOf(observer, standard), arrayOf(standard, observer))) {
+            assertEquals(observer, file("observer", *order))
+            assertEquals(standard, file("standard", *order))
+        }
+        // The names that Gradle gives, for a release made by hand.
+        assertEquals("app-observer-personal.apk", file("observer", "app-standard-personal.apk", "app-observer-personal.apk"))
+        assertNull(file("standard", observer))
+        assertNull(file("observer", standard, "nonstandard.apk"))
     }
 }

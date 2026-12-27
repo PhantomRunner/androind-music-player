@@ -1,6 +1,5 @@
 <resources>
     <string name="theme_crimson">Crimson</string>
-    <string name="observer_edition">THE OBSERVER EDITION</string>
     <string name="playback_settings">Playback</string>
     <string name="collection_settings">Library and backups</string>
     <string name="start_listening">Your music, on this device. No account or internet required.</string>

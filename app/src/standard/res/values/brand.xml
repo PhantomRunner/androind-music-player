@@ -1,0 +1,9 @@
+<resources>
+    <!-- A placeholder. This is the only place to change the name of the standard edition. -->
+    <string name="app_name" translatable="false">Local Music</string>
+    <color name="window_background">#101116</color>
+    <color name="brand_accent">#A78BFA</color>
+    <color name="brand_surface">#1D1F29</color>
+    <color name="widget_text">#F5F5F7</color>
+    <color name="widget_text_secondary">#A9ABBA</color>
+</resources>

@@ -9,7 +9,7 @@
     <string name="backup_merge">Существующие плейлисты и настройки сохранят ваши правки. Недостающие файлы можно привязать позже.</string>
     <string name="backup_saved">Копия сохранена</string>
     <string name="backup_restored">Коллекция восстановлена</string>
-    <string name="backup_read_error">Не удалось прочитать файл. Выберите резервную копию Crimson Music.</string>
+    <string name="backup_read_error">Не удалось прочитать файл. Выберите резервную копию этого приложения.</string>
     <string name="backup_write_error">Не удалось сохранить копию. Проверьте свободное место и попробуйте снова.</string>
     <string name="backup_restore_error">Не удалось восстановить коллекцию. Попробуйте снова.</string>
     <string name="home_find_music">Найти музыку на этом устройстве</string>
@@ -28,4 +28,8 @@
     <string name="soft_transitions_description">Плавно приглушать конец и начало треков. Альбомы играют без изменений.</string>
     <string name="theme_midnight_violet">Полуночный фиолетовый</string>
     <string name="theme_copper_dusk">Медный сумрак</string>
+    <string name="theme_ocean">Океан</string>
+    <string name="theme_forest">Лес</string>
+    <string name="theme_rose">Роза</string>
+    <string name="theme_black">Чёрный</string>
 </resources>

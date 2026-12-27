@@ -52,7 +52,7 @@
     <string name="edit_artists">Исправить исполнителей</string>
     <string name="track_artists">Исполнители трека</string>
     <string name="album_artists">Исполнители альбома</string>
-    <string name="artist_correction_hint">По одному исполнителю на строку. Изменения сохраняются только в Crimson Music.</string>
+    <string name="artist_correction_hint">По одному исполнителю на строку. Изменения сохраняются только в приложении.</string>
     <string name="reset_credits">Вернуть данные из каталога</string>
     <string name="credit_metadata">Метаданные</string>
     <string name="credit_inferred">Определено автоматически</string>
@@ -87,7 +87,6 @@
     <string name="queue_track_actions">Действия с треком</string>
     <string name="music_format">Формат аудио · %1$s</string>
     <string name="duration_label">Длительность · %1$s</string>
-    <string name="app_name">Crimson Music</string>
     <string name="home">Главная</string>
     <string name="search">Поиск</string>
     <string name="library">Медиатека</string>
@@ -120,7 +119,7 @@
     </plurals>
     <string name="unavailable">Недоступно на этом устройстве</string>
     <string name="permission_title">Добавьте свою музыку</string>
-    <string name="permission_description">Разрешите чтение аудио, чтобы Crimson Music нашёл вашу музыку. Файлы остаются на устройстве. При отказе сохранённые записи каталога остаются доступны.</string>
+    <string name="permission_description">Разрешите чтение аудио, чтобы приложение нашло вашу музыку. Файлы остаются на устройстве. При отказе сохранённые записи каталога остаются доступны.</string>
     <string name="grant_access">Разрешить доступ к музыке</string>
     <string name="android_settings">Настройки Android</string>
     <string name="permission_denied">Для сканирования нужен доступ к аудио</string>
