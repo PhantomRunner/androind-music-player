@@ -8,7 +8,7 @@ Both editions have the same features and are built from the same code. Each one 
 
 | Edition | App name | File in a release | Application ID |
 | --- | --- | --- | --- |
-| **Standard**, for everyone | Local Music (working title) | `local-music-standard-….apk` | `dev.violet.player` |
+| **Standard**, for everyone | Local Music (working title) | `local-music-standard-….apk` | `dev.local.player` |
 | **Observer**, the author's own look | Crimson Music | `crimson-music-observer-….apk` | `dev.violet.music` |
 
 They are separate apps and can be installed side by side. To move a collection from one to the other, save a backup in the first and restore it in the second.
@@ -65,6 +65,7 @@ Once a day the app looks up the latest release of this repository, downloads the
 
 - Android 12+: installs without asking. The system may ask once to allow installs from this source.
 - Android 8–11: a notification appears and you confirm the install. The system requires this.
+- GitHub Actions attaches `update.json`, which describes the APKs. The app reads it first. Without it, the app asks the GitHub API, which answers only 60 times an hour per network address.
 - Drafts and pre-releases are skipped. The tag must look like `v1.2.3`, and the name of each APK must contain `standard` or `observer` as a separate word. The names that Gradle gives already do.
 - Only a build signed with the same key is updated. `debug` builds are not.
 - Remove this feature before publishing on Google Play. Its rules forbid apps from updating themselves outside the store.

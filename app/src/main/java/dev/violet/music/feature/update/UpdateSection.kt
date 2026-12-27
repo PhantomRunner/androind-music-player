@@ -26,6 +26,7 @@ fun updateStatus(state: UpdateState): String {
         UpdateStep.READY -> stringResource(R.string.update_ready, version)
         UpdateStep.INSTALLING -> stringResource(R.string.update_installing, version)
         UpdateStep.NO_CONNECTION -> stringResource(R.string.update_no_connection)
+        UpdateStep.UNAVAILABLE -> stringResource(R.string.update_unavailable)
         UpdateStep.REJECTED -> stringResource(R.string.update_rejected, version)
         UpdateStep.FAILED -> stringResource(R.string.update_failed)
     }

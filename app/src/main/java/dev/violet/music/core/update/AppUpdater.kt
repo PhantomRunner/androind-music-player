@@ -34,7 +34,7 @@ private const val REJECTED = "rejected"
 private const val NOTIFIED = "notified"
 private const val CHECK_ON_OPEN_AFTER_MS = 12L * 60 * 60 * 1000
 
-enum class UpdateStep { IDLE, CHECKING, CURRENT, DOWNLOADING, READY, INSTALLING, NO_CONNECTION, REJECTED, FAILED }
+enum class UpdateStep { IDLE, CHECKING, CURRENT, DOWNLOADING, READY, INSTALLING, NO_CONNECTION, UNAVAILABLE, REJECTED, FAILED }
 
 data class UpdateState(val step: UpdateStep = UpdateStep.IDLE, val version: String? = null) {
     val busy get() = step == UpdateStep.CHECKING || step == UpdateStep.DOWNLOADING || step == UpdateStep.INSTALLING
@@ -103,8 +103,9 @@ class AppUpdater @Inject constructor(
         } catch (cancelled: CancellationException) {
             mutableState.value = before
             throw cancelled
-        } catch (_: IOException) {
-            mutableState.value = UpdateState(UpdateStep.NO_CONNECTION)
+        } catch (error: IOException) {
+            val refused = error is ReleasesUnavailableException
+            mutableState.value = UpdateState(if (refused) UpdateStep.UNAVAILABLE else UpdateStep.NO_CONNECTION)
             return request == UpdateRequest.BACKGROUND
         } catch (_: Exception) {
             mutableState.value = UpdateState(UpdateStep.FAILED)

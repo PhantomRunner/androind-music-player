@@ -39,6 +39,7 @@ class AppUpdaterTest {
     private val settings = SettingsRepository(database)
     private var release: AppRelease? = AppRelease("99.0", "https://example.test/app.apk", 3, null)
     private var online = true
+    private var failure: IOException? = null
     private var downloads = 0
     private var accepted = true
     private var silent = true
@@ -46,7 +47,7 @@ class AppUpdaterTest {
     private val updater = AppUpdater(
         context,
         object : ReleaseSource {
-            override suspend fun latest() = if (online) release else throw IOException()
+            override suspend fun latest() = failure?.let { throw it } ?: if (online) release else throw IOException()
             override suspend fun download(release: AppRelease, target: File) {
                 downloads++
                 target.writeText("apk")
@@ -248,5 +249,60 @@ class AppUpdaterTest {
         assertEquals("app-observer-personal.apk", file("observer", "app-standard-personal.apk", "app-observer-personal.apk"))
         assertNull(file("standard", observer))
         assertNull(file("observer", standard, "nonstandard.apk"))
+    }
+
+    @Test
+    fun descriptionOfTheReleaseIsPreferredToTheLimitedApi() = runBlocking {
+        val repository = BuildConfig.UPDATE_REPOSITORY
+        fun release(version: String) = """{"tag_name":"v$version","assets":[{"name":"app-${BuildConfig.FLAVOR}.apk","size":10,
+            "digest":"sha256:ab","browser_download_url":"https://github.com/$repository/releases/download/v$version/app-${BuildConfig.FLAVOR}.apk"}]}"""
+        val answers = mutableMapOf<String, Pair<Int, String>>()
+        val asked = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val server = ServerSocket(0, 5, InetAddress.getByName("127.0.0.1"))
+        thread(isDaemon = true) {
+            while (!server.isClosed) runCatching {
+                server.accept().use { socket ->
+                    val request = socket.getInputStream().bufferedReader()
+                    val path = request.readLine().split(' ')[1]
+                    while (request.readLine().isNotEmpty()) Unit
+                    asked += path
+                    val (code, body) = answers[path] ?: (404 to "")
+                    socket.getOutputStream().apply {
+                        write("HTTP/1.1 $code X\r\nContent-Length: ${body.toByteArray().size}\r\nConnection: close\r\n\r\n$body".toByteArray())
+                        flush()
+                    }
+                }
+            }
+        }
+        try {
+            val address = "http://127.0.0.1:${server.localPort}"
+            val source = GitHubReleases("$address/site", "$address/api")
+            val file = "/site/$repository/releases/latest/download/update.json"
+            val api = "/api/repos/$repository/releases/latest"
+            answers[file] = 200 to release("2.0")
+            answers[api] = 403 to "{}"
+            assertEquals("2.0", source.latest()?.version)
+            assertEquals(listOf(file), asked.toList())
+            // A release made by hand has no description.
+            answers.remove(file)
+            answers[api] = 200 to release("3.0")
+            assertEquals("3.0", source.latest()?.version)
+            answers[api] = 403 to "{}"
+            assertTrue(runCatching { source.latest() }.exceptionOrNull() is ReleasesUnavailableException)
+            answers.clear()
+            assertNull(source.latest())
+        } finally {
+            server.close()
+        }
+    }
+
+    @Test
+    fun refusalOfGitHubIsNotReportedAsAMissingConnection() {
+        failure = ReleasesUnavailableException(403)
+        assertTrue(update(UpdateRequest.BACKGROUND))
+        assertEquals(UpdateStep.UNAVAILABLE, updater.state.value.step)
+        failure = IOException()
+        assertFalse(update(UpdateRequest.CHECK))
+        assertEquals(UpdateStep.NO_CONNECTION, updater.state.value.step)
     }
 }

@@ -13,7 +13,7 @@ plugins {
 
 // The only number to change for a release. Android refuses an update whose versionCode is not higher,
 // so the code is derived from the name: 1.2.3 becomes 10203.
-val appVersion = "1.3.0"
+val appVersion = "1.3.1"
 val appVersionCode = appVersion.split('.').map(String::toInt).let { parts ->
     require(parts.size == 3 && parts.all { it in 0..99 }) { "appVersion must look like 1.2.3 with parts up to 99" }
     parts[0] * 10_000 + parts[1] * 100 + parts[2]
@@ -44,7 +44,7 @@ android {
     productFlavors {
         create("observer") { applicationId = "dev.violet.music" }
         create("standard") {
-            applicationId = "dev.violet.player"
+            applicationId = "dev.local.player"
             isDefault = true
         }
         configureEach { resValue("string", "application_id", applicationId!!) }

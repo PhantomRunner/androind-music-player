@@ -23,13 +23,34 @@ interface ReleaseSource {
     suspend fun download(release: AppRelease, target: File)
 }
 
+/** GitHub was reached but refused to answer, so the connection of the phone is fine. */
+class ReleasesUnavailableException(code: Int) : IOException("HTTP $code")
+
 /** The only code in the app that uses the network. It sends nothing about the listener. */
-class GitHubReleases @Inject constructor() : ReleaseSource {
-    override suspend fun latest(): AppRelease? = withContext(Dispatchers.IO) {
+class GitHubReleases internal constructor(private val site: String, private val api: String) : ReleaseSource {
+    @Inject constructor() : this("https://github.com", "https://api.github.com")
+
+    /**
+     * The API answers 60 times an hour per address, and a mobile network shares one address between many people.
+     * Release files have no such limit, so the description attached to the release comes first.
+     * A release made by hand has none and is looked up through the API.
+     */
+    override suspend fun latest(): AppRelease? {
         val repository = BuildConfig.UPDATE_REPOSITORY
-        val connection = open("https://api.github.com/repos/$repository/releases/latest")
+        val json = read("$site/$repository/releases/latest/download/update.json")
+            ?: read("$api/repos/$repository/releases/latest")
+            ?: return null
+        return try {
+            parseRelease(json, repository, BuildConfig.FLAVOR)
+        } catch (error: org.json.JSONException) {
+            throw IOException(error)
+        }
+    }
+
+    /** Null when there is no such page. */
+    private suspend fun read(url: String): String? = withContext(Dispatchers.IO) {
+        val connection = open(url)
         try {
-            connection.setRequestProperty("Accept", "application/vnd.github+json")
             if (connection.responseCode == HttpURLConnection.HTTP_NOT_FOUND) return@withContext null
             connection.requireSuccess()
             val body = java.io.ByteArrayOutputStream()
@@ -42,11 +63,7 @@ class GitHubReleases @Inject constructor() : ReleaseSource {
                     if (body.size() > MAX_RESPONSE_BYTES) throw IOException("Response is too large")
                 }
             }
-            try {
-                parseRelease(body.toString("UTF-8"), repository, BuildConfig.FLAVOR)
-            } catch (error: org.json.JSONException) {
-                throw IOException(error)
-            }
+            body.toString("UTF-8")
         } finally {
             connection.disconnect()
         }
@@ -91,6 +108,6 @@ class GitHubReleases @Inject constructor() : ReleaseSource {
     }
 
     private fun HttpURLConnection.requireSuccess() {
-        if (responseCode != HttpURLConnection.HTTP_OK) throw IOException("HTTP $responseCode")
+        if (responseCode != HttpURLConnection.HTTP_OK) throw ReleasesUnavailableException(responseCode)
     }
 }

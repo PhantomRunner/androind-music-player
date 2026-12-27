@@ -10,6 +10,7 @@
     <string name="update_ready">Version %1$s is ready to install</string>
     <string name="update_installing">Installing version %1$s…</string>
     <string name="update_no_connection">Could not reach GitHub. Check your connection and try again.</string>
+    <string name="update_unavailable">GitHub is not answering right now. Try again in an hour.</string>
     <string name="update_rejected">Version %1$s cannot replace this one. Its signature or build number does not match.</string>
     <string name="update_failed">The update was not installed. Check free space and try again.</string>
     <string name="update_check">Check for updates</string>

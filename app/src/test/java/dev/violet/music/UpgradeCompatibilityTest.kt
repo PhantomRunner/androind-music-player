@@ -40,7 +40,7 @@ class UpgradeCompatibilityTest {
 
     @Test
     fun packageIdentityNeverChanges() {
-        val identities = mapOf("observer" to "dev.violet.music", "standard" to "dev.violet.player")
+        val identities = mapOf("observer" to "dev.violet.music", "standard" to "dev.local.player")
         assertEquals(identities[BuildConfig.FLAVOR], BuildConfig.APPLICATION_ID)
         // Version 0.4.0 used code 5.
         assertTrue(BuildConfig.VERSION_CODE > 5)
