@@ -2,7 +2,7 @@
 <resources>
     <string name="updates">Updates</string>
     <string name="update_automatic">Update automatically</string>
-    <string name="update_automatic_description">Checks GitHub once a day and installs new versions while the app is closed and no music is playing</string>
+    <string name="update_automatic_description">Checks once a day and installs while the app is closed</string>
     <string name="update_installed">Version %1$s is installed</string>
     <string name="update_checking">Checking…</string>
     <string name="update_current">Version %1$s is up to date</string>
@@ -15,4 +15,6 @@
     <string name="update_check">Check for updates</string>
     <string name="update_install">Install</string>
     <string name="update_notification">Open the app to install it</string>
+    <string name="history_settings">History and statistics</string>
+    <string name="about_app">About</string>
 </resources>

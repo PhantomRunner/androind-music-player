@@ -25,7 +25,7 @@
     <string name="normalize_loudness">Normalize loudness</string>
     <string name="normalize_loudness_description">Use ReplayGain tags to turn down louder tracks.</string>
     <string name="soft_transitions">Soft transitions</string>
-    <string name="soft_transitions_description">Fade compatible tracks out over the last 250 ms and in over the first 250 ms, without adding a pause. Tracks on the same album keep their original transitions.</string>
+    <string name="soft_transitions_description">Fade the end and the start of tracks. Albums play through unchanged.</string>
     <string name="theme_midnight_violet">Midnight Violet</string>
     <string name="theme_copper_dusk">Copper Dusk</string>
 </resources>

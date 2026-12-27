@@ -2,7 +2,7 @@
 <resources>
     <string name="sound_title">Звук и эквалайзер</string>
     <string name="sound_button">Звук</string>
-    <string name="sound_description">Десятиполосный эквалайзер, скорость, тональность и пропуск тишины</string>
+    <string name="sound_description">Эквалайзер, скорость, тон и пропуск тишины</string>
     <string name="sound_equalizer">Эквалайзер</string>
     <string name="sound_equalizer_description">При усилении полос общий уровень снижается автоматически, поэтому перегруза не будет. В выключенном состоянии звук не меняется.</string>
     <string name="sound_gain">%1$+.1f дБ</string>

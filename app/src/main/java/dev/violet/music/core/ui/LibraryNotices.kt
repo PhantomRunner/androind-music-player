@@ -81,41 +81,20 @@ fun LazyListScope.libraryNotices(
     onRefresh: () -> Unit,
 ) {
     if (!state.hasPermission) item("notice:permission") { PermissionCard(onPermission, onSettings) }
-    when (val scan = state.scanStatus) {
-        is ScanStatus.Running ->
-            item("notice:scan-status") {
-                Column(
-                    Modifier.padding(vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.scanning, trackCountLabel(scan.processed)),
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
-                }
-            }
-        is ScanStatus.Failed ->
-            item("notice:scan-status") {
-                val description =
-                    when (scan.reason) {
-                        ScanFailure.PERMISSION -> R.string.scan_permission_error
-                        ScanFailure.STORAGE_CHANGED -> R.string.scan_storage_error
-                        ScanFailure.PROVIDER -> R.string.scan_error
-                    }
-                MessageCard(
-                    stringResource(R.string.indexing_title),
-                    stringResource(description),
-                    if (state.hasPermission) stringResource(R.string.retry) else null,
-                    onRefresh,
-                )
-            }
-        else -> Unit
-    }
+    if (state.scanStatus is ScanStatus.Running || state.scanStatus is ScanStatus.Failed)
+        item("notice:scan-status") { ScanNotice(state, onRefresh) }
     if (state.catalogueError)
         item("notice:catalogue-error") {
             MessageCard(stringResource(R.string.library), stringResource(R.string.load_error))
         }
+}
+
+/** The same notices for a screen without a lazy list. */
+@Composable
+fun LibraryNotices(state: LibraryUiState, onPermission: () -> Unit, onSettings: () -> Unit, onRefresh: () -> Unit) {
+    if (!state.hasPermission) PermissionCard(onPermission, onSettings)
+    ScanNotice(state, onRefresh)
+    if (state.catalogueError) MessageCard(stringResource(R.string.library), stringResource(R.string.load_error))
 }
 
 @Composable

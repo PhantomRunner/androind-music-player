@@ -26,6 +26,7 @@ import dev.violet.music.feature.settings.SettingsScreen
 import dev.violet.music.feature.sound.SoundScreen
 import dev.violet.music.feature.sound.SoundViewModel
 import dev.violet.music.feature.update.UpdateSection
+import dev.violet.music.feature.update.updateStatus
 import dev.violet.music.feature.update.UpdateViewModel
 import dev.violet.music.core.update.UpdateStep
 import dev.violet.music.feature.stats.*
@@ -165,6 +166,7 @@ fun AppNavigation(
                 onSoftTransitionsEnabled = library::setSoftTransitionsEnabled,
                 onSound = { nav.navigate("sound") { launchSingleTop = true } },
                 updateReady = update.step == UpdateStep.READY,
+                updateStatus = updateStatus(update),
                 updates = { UpdateSection(update, automatic, updates::automatic, updates::checkOrInstall) },
             ) {
                 nav.navigate("stats")

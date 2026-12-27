@@ -25,7 +25,7 @@
     <string name="normalize_loudness">Выровнять громкость</string>
     <string name="normalize_loudness_description">Приглушать громкие треки по тегам ReplayGain.</string>
     <string name="soft_transitions">Мягкие переходы</string>
-    <string name="soft_transitions_description">У совместимых треков громкость плавно снижается на последних 250 мс и нарастает на первых 250 мс без добавления паузы. Переходы между треками одного альбома сохраняются.</string>
+    <string name="soft_transitions_description">Плавно приглушать конец и начало треков. Альбомы играют без изменений.</string>
     <string name="theme_midnight_violet">Полуночный фиолетовый</string>
     <string name="theme_copper_dusk">Медный сумрак</string>
 </resources>

@@ -26,8 +26,7 @@
     <string name="period_month">Последние 30 дней</string>
     <string name="period_quarter">Последние 90 дней</string>
     <string name="period_all">За всё время</string>
-    <string name="history_period">Период истории</string>
-    <string name="history_period_description">Определяет быстрые подборки, часто прослушиваемое и сортировку по числу прослушиваний.</string>
+    <string name="history_period_description">Для подборок, топов и сортировки по прослушиваниям.</string>
     <string name="older">Раньше</string>
     <string name="newer">Позже</string>
     <string name="all">Все</string>
@@ -124,7 +123,6 @@
     <string name="permission_description">Разрешите чтение аудио, чтобы Crimson Music нашёл вашу музыку. Файлы остаются на устройстве. При отказе сохранённые записи каталога остаются доступны.</string>
     <string name="grant_access">Разрешить доступ к музыке</string>
     <string name="android_settings">Настройки Android</string>
-    <string name="permission_granted">Доступ к аудио разрешён</string>
     <string name="permission_denied">Для сканирования нужен доступ к аудио</string>
     <string name="scan_library">Найти музыку на устройстве</string>
     <string name="scanning">Ищем музыку… Найдено: %1$s</string>
@@ -147,7 +145,6 @@
     <string name="load_error">Не удалось загрузить каталог.</string>
     <string name="loading">Загрузка медиатеки</string>
     <string name="indexing_title">Медиатека устройства</string>
-    <string name="indexing_description">Crimson Music читает аудиофайлы и сохраняет в каталоге только метаданные и ссылки на файлы.</string>
     <string name="never_scanned">Успешных сканирований пока нет</string>
     <string name="last_scan">Последнее сканирование: %1$s</string>
     <plurals name="saved_unavailable">
@@ -157,7 +154,6 @@
         <item quantity="other">%1$d сохранённого трека недоступно. Подключите носитель и запустите поиск.</item>
     </plurals>
     <string name="theme_title">Тема оформления</string>
-    <string name="about_title">Для вашей музыки</string>
     <string name="about_description">Офлайн-плеер для вашей коллекции. История и статистика хранятся на этом устройстве.</string>
     <string name="play">Воспроизвести</string>
     <string name="pause">Пауза</string>
@@ -225,6 +221,5 @@
     <string name="move_down">Переместить ниже</string>
     <string name="remove_from_playlist">Убрать из плейлиста</string>
     <string name="collection_error">Не удалось обновить коллекцию. Попробуйте снова.</string>
-    <string name="privacy_title">На этом устройстве</string>
     <string name="privacy_description">Ваши файлы, теги и аудио остаются на устройстве. В каталоге сохраняются метаданные и ссылки.</string>
 </resources>

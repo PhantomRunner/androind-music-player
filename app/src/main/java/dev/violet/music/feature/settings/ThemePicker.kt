@@ -22,29 +22,28 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.violet.music.R
 import dev.violet.music.core.model.AppTheme
-import dev.violet.music.core.ui.SectionTitle
 import dev.violet.music.core.ui.theme.appPalette
+
+internal fun AppTheme.label() = when (this) {
+    AppTheme.CRIMSON -> R.string.theme_crimson
+    AppTheme.MIDNIGHT_VIOLET -> R.string.theme_midnight_violet
+    AppTheme.COPPER_DUSK -> R.string.theme_copper_dusk
+}
 
 @Composable
 internal fun ThemePicker(selected: AppTheme, onSelect: (AppTheme) -> Unit) {
     Column(Modifier.selectableGroup()) {
-        SectionTitle(stringResource(R.string.theme_title))
         for (theme in AppTheme.entries) {
             val palette = appPalette(theme)
-            val label = when (theme) {
-                AppTheme.CRIMSON -> R.string.theme_crimson
-                AppTheme.MIDNIGHT_VIOLET -> R.string.theme_midnight_violet
-                AppTheme.COPPER_DUSK -> R.string.theme_copper_dusk
-            }
             Row(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
                     .selectable(selected = selected == theme, role = Role.RadioButton) { onSelect(theme) }
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 RadioButton(selected = selected == theme, onClick = null)
-                Text(stringResource(label), Modifier.weight(1f))
+                Text(stringResource(theme.label()), Modifier.weight(1f))
                 Box(Modifier.size(18.dp).background(palette.primary, CircleShape))
                 Box(Modifier.size(18.dp).background(palette.surfaceVariant, CircleShape))
             }

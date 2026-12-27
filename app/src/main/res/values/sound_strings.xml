@@ -2,7 +2,7 @@
 <resources>
     <string name="sound_title">Sound and equalizer</string>
     <string name="sound_button">Sound</string>
-    <string name="sound_description">Ten-band equalizer, speed, pitch and silence skipping</string>
+    <string name="sound_description">Equalizer, speed, pitch and silence skipping</string>
     <string name="sound_equalizer">Equalizer</string>
     <string name="sound_equalizer_description">Boosted curves are lowered automatically so loud music never clips. When off, audio is untouched.</string>
     <string name="sound_gain">%1$+.1f dB</string>

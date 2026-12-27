@@ -71,6 +71,7 @@ class CollectionUiTest {
             }
             // A file added after app entry needs the same explicit refresh as normal use.
             compose.onNodeWithContentDescription("Settings").performClick()
+            compose.onNodeWithText("Library and backups").performClick()
             compose.onNodeWithText("Scan device music").performClick()
             compose.onNodeWithContentDescription("Go back").performClick()
             val asset =

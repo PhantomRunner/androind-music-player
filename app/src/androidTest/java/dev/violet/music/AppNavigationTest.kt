@@ -32,7 +32,7 @@ class AppNavigationTest {
         compose.onNode(hasText("Search") and hasClickAction()).performClick()
         compose.onNodeWithText("Search your music").assertIsDisplayed()
         compose.onNodeWithContentDescription("Settings").performClick()
-        compose.onNodeWithText("Device library").assertIsDisplayed()
+        compose.onNodeWithText("Library and backups").assertIsDisplayed()
         compose.onNodeWithContentDescription("Go back").performClick()
         compose.onNodeWithText("Search your music").assertIsDisplayed()
     }

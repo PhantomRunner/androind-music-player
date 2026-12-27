@@ -2,7 +2,7 @@
 <resources>
     <string name="updates">Обновления</string>
     <string name="update_automatic">Обновлять автоматически</string>
-    <string name="update_automatic_description">Раз в день проверяет GitHub и ставит новую версию, когда приложение закрыто и музыка не играет</string>
+    <string name="update_automatic_description">Проверка раз в день, установка — когда приложение закрыто</string>
     <string name="update_installed">Установлена версия %1$s</string>
     <string name="update_checking">Проверка…</string>
     <string name="update_current">Версия %1$s — последняя</string>
@@ -15,4 +15,6 @@
     <string name="update_check">Проверить обновления</string>
     <string name="update_install">Установить</string>
     <string name="update_notification">Откройте приложение, чтобы установить её</string>
+    <string name="history_settings">История и статистика</string>
+    <string name="about_app">О приложении</string>
 </resources>

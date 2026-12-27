@@ -41,6 +41,7 @@ import dev.violet.music.core.update.UpdateStep
 import dev.violet.music.feature.library.LibraryUiState
 import dev.violet.music.feature.settings.SettingsScreen
 import dev.violet.music.feature.update.UpdateSection
+import dev.violet.music.feature.update.updateStatus
 import dev.violet.music.feature.sound.BAND_SLIDER_TAG
 import dev.violet.music.feature.sound.SoundSettingsContent
 import dev.violet.music.feature.stats.StatsUiState
@@ -94,13 +95,42 @@ class ScreenTest {
                 Surface(color = MaterialTheme.colorScheme.background) {
                     SettingsScreen(LibraryUiState(), {}, {}, {}, updateReady = true, updates = {
                         UpdateSection(UpdateState(UpdateStep.READY, "1.1.0"), true, {}) { pressed++ }
-                    })
+                    }, updateStatus = updateStatus(UpdateState(UpdateStep.READY, "1.1.0")))
                 }
             }
         }
         save("updates", screen())
         compose.onNodeWithText(context.getString(R.string.update_install)).performClick()
         assertEquals(1, pressed)
+    }
+
+    @Test
+    fun settingsFitOneScreenAndOpenInPlace() {
+        compose.setContent {
+            VioletTheme {
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    SettingsScreen(LibraryUiState(hasPermission = true), {}, {}, {}, updateStatus = updateStatus(UpdateState()),
+                        updates = { UpdateSection(UpdateState(), true, {}) {} })
+                }
+            }
+        }
+        val about = compose.onNodeWithText(context.getString(R.string.about_app))
+        assertTrue(about.fetchSemanticsNode().boundsInRoot.bottom < compose.onRoot().fetchSemanticsNode().size.height)
+        save("settings", screen())
+        compose.onNodeWithText(context.getString(R.string.theme_title)).performClick()
+        save("settings-theme", screen())
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText(context.getString(R.string.playback_settings)).performClick()
+        for (frame in 1..6) {
+            compose.mainClock.advanceTimeBy(64)
+            save("settings-motion-$frame", capture())
+        }
+        compose.mainClock.autoAdvance = true
+        for ((name, title) in listOf("library" to R.string.collection_settings, "history" to R.string.history_settings,
+            "updates" to R.string.updates, "about" to R.string.about_app)) {
+            compose.onNodeWithText(context.getString(title)).performClick()
+            save("settings-$name", screen())
+        }
     }
 
     @Test
@@ -134,6 +164,10 @@ class ScreenTest {
     // The test library's own capture waits for a hardware frame that never comes on the JVM.
     private fun screen(): Bitmap {
         compose.waitForIdle()
+        return capture()
+    }
+
+    private fun capture(): Bitmap {
         val view = (compose.onRoot().fetchSemanticsNode().root as ViewRootForTest).view
         return Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
             .also { bitmap -> compose.runOnUiThread { view.draw(android.graphics.Canvas(bitmap)) } }

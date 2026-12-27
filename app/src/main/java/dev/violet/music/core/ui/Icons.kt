@@ -115,6 +115,27 @@ object VioletIcons {
         close()
     }
 
+    val Chevron = icon("Chevron") {
+        moveTo(8f, 3f); lineTo(17f, 12f); lineTo(8f, 21f); lineTo(6.5f, 19.5f)
+        lineTo(14f, 12f); lineTo(6.5f, 4.5f); close()
+    }
+    val Theme = icon("Theme") {
+        moveTo(12f, 2f); arcToRelative(10f, 10f, 0f, true, true, 0f, 20f)
+        arcToRelative(10f, 10f, 0f, true, true, 0f, -20f); close()
+        moveTo(12f, 4f); arcToRelative(8f, 8f, 0f, false, true, 0f, 16f); close()
+    }
+    val Update = icon("Update") {
+        moveTo(11f, 3f); lineTo(13f, 3f); lineTo(13f, 12f); lineTo(17f, 8f); lineTo(18.5f, 9.5f)
+        lineTo(12f, 16f); lineTo(5.5f, 9.5f); lineTo(7f, 8f); lineTo(11f, 12f); close()
+        moveTo(4f, 19f); lineTo(20f, 19f); lineTo(20f, 21f); lineTo(4f, 21f); close()
+    }
+    val Info = icon("Info") {
+        moveTo(12f, 2f); arcToRelative(10f, 10f, 0f, true, true, 0f, 20f)
+        arcToRelative(10f, 10f, 0f, true, true, 0f, -20f); close()
+        moveTo(11f, 7f); lineTo(13f, 7f); lineTo(13f, 9f); lineTo(11f, 9f); close()
+        moveTo(11f, 11f); lineTo(13f, 11f); lineTo(13f, 17f); lineTo(11f, 17f); close()
+    }
+
     private fun icon(name: String, block: androidx.compose.ui.graphics.vector.PathBuilder.() -> Unit) =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
             path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd, pathBuilder = block)

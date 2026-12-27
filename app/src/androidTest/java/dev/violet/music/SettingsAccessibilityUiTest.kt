@@ -11,11 +11,12 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -51,8 +52,8 @@ class SettingsAccessibilityUiTest {
             }
         }
         val option = hasText(label) and hasClickAction()
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(option)
-        compose.onNode(option).performClick().assertIsSelected()
+        open(R.string.theme_title)
+        compose.onNode(option and isSelectable()).performScrollTo().performClick().assertIsSelected()
     }
 
     @Test
@@ -74,8 +75,8 @@ class SettingsAccessibilityUiTest {
             }
         }
         val option = hasText(label) and hasClickAction()
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(option)
-        val row = compose.onNode(option).assertIsDisplayed().assertIsOff()
+        open(R.string.playback_settings)
+        val row = compose.onNode(option and isToggleable()).performScrollTo().assertIsDisplayed().assertIsOff()
         val minimumHeight = with(compose.density) { 48.dp.toPx() }
         assertTrue(row.fetchSemanticsNode().boundsInRoot.height >= minimumHeight)
         row.performClick().assertIsOn().performClick().assertIsOff()
@@ -100,11 +101,16 @@ class SettingsAccessibilityUiTest {
             }
         }
         val backupAction = hasText(label) and hasClickAction()
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(backupAction)
-        val button = compose.onNode(backupAction).assertIsDisplayed()
+        open(R.string.collection_settings)
+        val button = compose.onNode(backupAction).performScrollTo().assertIsDisplayed()
         val minimumHeight = with(compose.density) { 48.dp.toPx() }
         assertTrue(button.fetchSemanticsNode().boundsInRoot.height >= minimumHeight)
         button.performClick()
         assertTrue(backupOpened.get())
+    }
+
+    private fun open(title: Int) {
+        val label = InstrumentationRegistry.getInstrumentation().targetContext.getString(title)
+        compose.onNode(hasText(label) and hasClickAction()).performScrollTo().performClick()
     }
 }
