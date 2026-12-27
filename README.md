@@ -1,93 +1,93 @@
 # Crimson Music
 
-Музыкальный плеер для Android 8.0+ для собственной коллекции файлов. Без подписки, рекламы и аккаунта. Интернет нужен только для обновлений с GitHub, их можно отключить.
+A music player for Android 8.0+ that plays your own files. No subscription, ads or account. It goes online only to get updates from GitHub, and you can turn that off.
 
-## Возможности
+## Features
 
-- **Медиатека:** треки, альбомы, исполнители, поиск, плейлисты, избранное и умные плейлисты по правилам.
-- **Подборки:** ежедневные миксы из вашей истории, локальное радио от трека, автопродолжение очереди.
-- **Звук:** воспроизведение без пауз, эквалайзер с пресетами, скорость и тон, пропуск тишины, выравнивание громкости по ReplayGain, мягкие переходы.
-- **Тексты песен:** файлы LRC/TXT и тексты из тегов, с построчной синхронизацией.
-- **Статистика:** история, топы за период, итоги, которыми можно поделиться.
-- **Вне приложения:** виджет, ярлыки, кнопки «Избранное» и «Перемешать» в уведомлении, каталог для Android Auto, голосовой запуск.
-- **Перенос данных:** резервная копия коллекции и текстов в один файл, повторная привязка перемещённых треков.
+- **Library:** tracks, albums, artists, search, playlists, favourites and rule-based smart playlists.
+- **Mixes:** daily mixes from your listening history, local radio from any track, automatic queue continuation.
+- **Sound:** gapless playback, equalizer with presets, speed and pitch, silence skipping, ReplayGain volume levelling, soft transitions.
+- **Lyrics:** LRC/TXT files and embedded lyrics, synced line by line.
+- **Statistics:** history, top lists for a period and a summary you can share.
+- **Outside the app:** widget, shortcuts, Favourite and Shuffle buttons in the notification, Android Auto library, voice requests.
+- **Moving your data:** one backup file for the collection and lyrics, relinking of moved tracks.
 
-Аудиофайлы и теги приложение только читает.
+The app only reads your audio files and tags. It never changes them.
 
-## Сборка
+## Building
 
-Нужны JDK 21 и Android SDK 36. На Java 25 Gradle 8.13 не запускается; версия закреплена в `gradle/gradle-daemon-jvm.properties`, но JDK 21 должен быть установлен.
+You need JDK 21 and Android SDK 36. Gradle 8.13 does not run on Java 25. The version is pinned in `gradle/gradle-daemon-jvm.properties`, but JDK 21 must be installed.
 
 ```sh
 ./gradlew :app:assembleDebug
 ./gradlew :app:testDebugUnitTest :app:lintDebug
-./gradlew :app:testDebugUnitTest -PintegrationOnJvm   # ещё и тесты базы и экранов, без устройства
-./gradlew :app:connectedDebugAndroidTest              # все тесты, нужно устройство или эмулятор
+./gradlew :app:testDebugUnitTest -PintegrationOnJvm   # also database and screen tests, no device needed
+./gradlew :app:connectedDebugAndroidTest              # every instrumented test, needs a device or emulator
 ```
 
-| Сборка | Подпись | Назначение |
+| Build | Signed with | Purpose |
 | --- | --- | --- |
-| `debug` | отладочная | разработка |
-| `personal` | ключ проекта | оптимизированная сборка для телефона и релизов |
-| `release` | ключ проекта | то же самое, для GitHub Actions |
+| `debug` | debug key | development |
+| `personal` | project key | optimized build for phones and releases |
+| `release` | project key | the same, for GitHub Actions |
 
-## Релиз вручную, без настройки
+## Releasing by hand
 
-Три шага описаны в [UPDATING.md](UPDATING.md).
+[UPDATING.md](UPDATING.md) (in Russian) describes the three steps. No setup is needed on the computer that holds the project key.
 
-## Релиз через GitHub Actions
+## Releasing with GitHub Actions
 
-1. Ключ проекта и `keystore.properties` описаны в [UPDATING.md](UPDATING.md). Отдельный новый ключ не нужен: он не подойдёт к уже установленным версиям.
-2. Один раз добавьте в GitHub четыре секрета: Settings → Secrets and variables → Actions.
+1. The project key is `crimson.keystore`, and its settings are in `keystore.properties`. Both stay out of git. Do not create a new key: installed versions would refuse updates signed with it.
+2. Add four secrets once, under Settings → Secrets and variables → Actions.
 
-   | Секрет | Значение |
+   | Secret | Value |
    | --- | --- |
-   | `KEYSTORE_BASE64` | файл `crimson.keystore` в Base64 |
-   | `KEYSTORE_PASSWORD` | `storePassword` оттуда же |
-   | `KEY_ALIAS` | `keyAlias` из `keystore.properties` |
-   | `KEY_PASSWORD` | `keyPassword` оттуда же |
+   | `KEYSTORE_BASE64` | `crimson.keystore` encoded as Base64 |
+   | `KEYSTORE_PASSWORD` | `storePassword` from `keystore.properties` |
+   | `KEY_ALIAS` | `keyAlias` from `keystore.properties` |
+   | `KEY_PASSWORD` | `keyPassword` from `keystore.properties` |
 
-   Base64 в буфер обмена (PowerShell):
+   To copy the Base64 text to the clipboard in PowerShell:
 
    ```powershell
    [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\crimson.keystore")) | Set-Clipboard
    ```
 
-Для каждой версии:
+For each version:
 
-1. Увеличьте `appVersion` в `app/build.gradle.kts`, добавьте раздел в `CHANGELOG.md`, закоммитьте.
-2. Отправьте тег с той же версией: `git tag v1.0.1`, затем `git push origin main v1.0.1`.
+1. Raise `appVersion` in `app/build.gradle.kts`, add a section to `CHANGELOG.md` and commit.
+2. Push a tag with the same version, for example `git tag v1.2.3` and then `git push origin main v1.2.3`.
 
-GitHub Actions прогонит тесты, подпишет APK и опубликует релиз. Файл `mapping.txt` для чтения отчётов о сбоях хранится в артефактах сборки 90 дней.
+GitHub Actions checks the key, runs the unit tests, signs the APK and publishes the release. If something fails, the reason is shown on the run page. The `mapping.txt` file needed to read crash reports is kept with the run for 90 days.
 
-## Автообновление
+## Automatic updates
 
-Раз в сутки приложение проверяет последний релиз этого репозитория, скачивает APK, сверяет контрольную сумму, подпись и номер сборки, затем устанавливает его, когда приложение закрыто и музыка не играет.
+Once a day the app looks up the latest release of this repository, downloads the APK and checks its checksum, signature and build number. It installs the update when the app is closed and no music is playing.
 
-- Android 12+: установка без вопросов. Система может один раз попросить разрешить установку из этого источника.
-- Android 8–11: приходит уведомление, установку нужно подтвердить. Так устроена система.
-- Черновики и pre-release пропускаются. Тег должен быть вида `v1.2.3`, в релизе нужен один APK.
-- Обновится только сборка, подписанная тем же ключом. `debug` не обновляется.
-- Для Google Play эту функцию нужно убрать: правила магазина запрещают приложениям обновлять себя в обход него.
+- Android 12+: installs without asking. The system may ask once to allow installs from this source.
+- Android 8–11: a notification appears and you confirm the install. The system requires this.
+- Drafts and pre-releases are skipped. The tag must look like `v1.2.3`, and the release must contain exactly one APK.
+- Only a build signed with the same key is updated. `debug` builds are not.
+- Remove this feature before publishing on Google Play. Its rules forbid apps from updating themselves outside the store.
 
-## Совместимость версий
+## Compatibility between versions
 
-Сборка и тесты не пропустят релиз, который не встанет поверх прошлого:
+The build and tests stop a release that could not be installed over the previous one:
 
-- отпечаток ключа сверяется с `app/signing-certificate.sha256`, чужой ключ останавливает сборку;
-- номер сборки вычисляется из `appVersion`;
-- `UpgradeCompatibilityTest` открывает базу каждой прошлой версии и проверяет, что данные сохранились, а выпущенные схемы не изменились;
-- `CollectionArchiveTest` читает резервные копии всех прошлых форматов.
+- the key fingerprint is compared with `app/signing-certificate.sha256`, and a different key stops the build;
+- the build number is calculated from `appVersion`;
+- `UpgradeCompatibilityTest` opens the database of every earlier version and checks that its data survives and that released schemas have not changed;
+- `CollectionArchiveTest` reads backups in every earlier format.
 
-При изменении базы увеличьте её версию, добавьте миграцию и новую строку в тест. Старые строки не меняйте.
+When you change the database, raise its version, add a migration and add a line to the test. Never change the old lines.
 
-Отпечаток в `app/signing-certificate.sha256` можно заменить только до первой раздачи приложения. После этого всем придётся удалить его и поставить заново.
+Do not replace the fingerprint in `app/signing-certificate.sha256` once the app has been handed out. Everyone would have to uninstall it and install it again.
 
-## Устройство кода
+## Code layout
 
-- `core/database`: Room, схемы в `app/schemas`. `core/data`: репозитории.
-- `core/playback`: сервис Media3, очередь, эквалайзер, каталог для внешних устройств.
-- `core/update`: обновление из релизов GitHub. `core/backup`: формат резервной копии. `feature/*`: экраны на Compose и виджет.
-- Строки хранятся парами в `res/values` и `res/values-ru`.
+- `core/database`: Room, with schemas in `app/schemas`. `core/data`: repositories.
+- `core/playback`: Media3 service, queue, equalizer, library for external devices.
+- `core/update`: updates from GitHub releases. `core/backup`: backup format. `feature/*`: Compose screens and the widget.
+- Strings come in pairs, in `res/values` and `res/values-ru`.
 
-[Как обновлять](UPDATING.md) · [История изменений](CHANGELOG.md) · [Конфиденциальность](PRIVACY.md)
+[Updating (in Russian)](UPDATING.md) · [Changelog (in Russian)](CHANGELOG.md) · [Privacy](PRIVACY.md)
