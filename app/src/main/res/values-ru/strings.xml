@@ -97,7 +97,6 @@
     <string name="tracks">Треки</string>
     <string name="albums">Альбомы</string>
     <string name="artists">Исполнители</string>
-    <string name="collection_counts">%1$s · %2$s · %3$s</string>
     <string name="artist_counts">%1$s · %2$s</string>
     <plurals name="track_count">
         <item quantity="one">%1$d трек</item>
@@ -110,12 +109,6 @@
         <item quantity="few">%1$d альбома</item>
         <item quantity="many">%1$d альбомов</item>
         <item quantity="other">%1$d альбома</item>
-    </plurals>
-    <plurals name="artist_count">
-        <item quantity="one">%1$d исполнитель</item>
-        <item quantity="few">%1$d исполнителя</item>
-        <item quantity="many">%1$d исполнителей</item>
-        <item quantity="other">%1$d исполнителя</item>
     </plurals>
     <string name="unavailable">Недоступно на этом устройстве</string>
     <string name="permission_title">Добавьте свою музыку</string>

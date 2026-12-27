@@ -94,7 +94,6 @@
     <string name="tracks">Tracks</string>
     <string name="albums">Albums</string>
     <string name="artists">Artists</string>
-    <string name="collection_counts">%1$s · %2$s · %3$s</string>
     <string name="artist_counts">%1$s · %2$s</string>
     <plurals name="track_count">
         <item quantity="one">%1$d track</item>
@@ -103,10 +102,6 @@
     <plurals name="album_count">
         <item quantity="one">%1$d album</item>
         <item quantity="other">%1$d albums</item>
-    </plurals>
-    <plurals name="artist_count">
-        <item quantity="one">%1$d artist</item>
-        <item quantity="other">%1$d artists</item>
     </plurals>
     <string name="unavailable">Unavailable on this device</string>
     <string name="permission_title">Bring your music in</string>

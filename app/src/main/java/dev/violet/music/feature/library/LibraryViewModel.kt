@@ -28,7 +28,6 @@ data class LibraryUiState(
     val hasPermission: Boolean = false,
     val loading: Boolean = true,
     val catalogueError: Boolean = false,
-    val recentSort: Boolean = false,
     val libraryQuery: String = "",
     val libraryFilter: TrackFilter = TrackFilter(),
     val category: LibraryCategory = LibraryCategory.ALL,
@@ -117,7 +116,6 @@ constructor(
                 prefs, text, applied, section, now ->
             val sort = prefs.trackSort()
             LibraryUiState(
-                recentSort = sort == TrackSort.NEWEST,
                 libraryQuery = text,
                 libraryFilter = TrackFilter(query = applied, sort = sort, periodStart = prefs.period.start(Instant.ofEpochMilli(now))),
                 category = LibraryCategory.valueOf(section),
@@ -128,7 +126,6 @@ constructor(
         combine(catalogue, permission, browse) { state, granted, filters ->
             state.copy(
                 hasPermission = granted,
-                recentSort = filters.recentSort,
                 libraryQuery = filters.libraryQuery,
                 libraryFilter = filters.libraryFilter,
                 category = filters.category,
@@ -162,9 +159,6 @@ constructor(
     fun category(value: LibraryCategory) {
         saved["library.category"] = value.name
     }
-
-    fun sortByRecent(value: Boolean) =
-        sort(LibraryCategory.TRACKS, if (value) TrackSort.NEWEST.name else TrackSort.TITLE_ASC.name)
 
     fun sort(category: LibraryCategory, value: String) {
         updatePreference { settings.sort(category, value) }
