@@ -1,0 +1,29 @@
+# Keeps the text of published releases equal to CHANGELOG.md. Changes nothing else about a release.
+name: Release notes
+
+on:
+  push:
+    branches: [main]
+    paths: [CHANGELOG.md]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for tag in $(gh release list --limit 100 --json tagName --jq '.[].tagName'); do
+            awk -v heading="## ${tag#v}" '$0 == heading {found=1; next} found && /^## / {exit} found' CHANGELOG.md > notes.md
+            if [ -s notes.md ]; then gh release edit "$tag" --notes-file notes.md
+            else echo "::notice::CHANGELOG.md has no section for $tag"; fi
+          done

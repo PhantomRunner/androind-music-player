@@ -54,7 +54,7 @@ You need JDK 21 and Android SDK 36. Gradle 8.13 does not run on Java 25. The ver
 
 For each version:
 
-1. Raise `appVersion` in `app/build.gradle.kts`, add a section to `CHANGELOG.md` and commit.
+1. Raise `appVersion` in `app/build.gradle.kts`, add a section to `CHANGELOG.md` in English and commit. The section becomes the text of the release. Later corrections to the file reach published releases when they are pushed to `main`.
 2. Push a tag with the same version, for example `git tag v1.2.3` and then `git push origin main v1.2.3`.
 
 GitHub Actions checks the key, runs the unit tests, signs both APKs and publishes the release. If something fails, the reason is shown on the run page. The `mapping.txt` files needed to read crash reports is kept with the run for 90 days.

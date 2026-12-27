@@ -98,6 +98,6 @@ The same player in the author's own style, for the 1AM media project. In a relea
 
 <div align="center">
 
-[What's new (in Russian)](CHANGELOG.md) · [Privacy](PRIVACY.md) · [For developers](docs/DEVELOPMENT.md)
+[What's new](CHANGELOG.md) · [Privacy](PRIVACY.md) · [For developers](docs/DEVELOPMENT.md)
 
 </div>
