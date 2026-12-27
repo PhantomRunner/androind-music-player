@@ -33,15 +33,19 @@ class CollectionArchiveTest {
     }
 
     @Test
-    fun importsVersionOneWithoutRules() {
-        val original = zipEntry("collection.json", """
-            {"format":"violet-collection","version":1,"tracks":[],"playlists":[],"entries":[],
-             "favourites":[],"events":[],"segments":[],"preferences":[{"key":"appearance.theme","value":"COPPER_DUSK"}],
-             "artists":[],"credits":[],"overrides":[]}
-        """.trimIndent())
-        val result = CollectionArchiveCodec.read(original.inputStream())
-        assertEquals("COPPER_DUSK", result.preferences.single().value)
-        assertEquals(0, result.smartLists.size)
+    fun importsEveryEarlierFormat() {
+        for (version in 1..3) {
+            val added = listOf("", ""","smartLists":[]""", ""","smartLists":[],"lyrics":[]""")[version - 1]
+            val original = zipEntry("collection.json", """
+                {"format":"violet-collection","version":$version,"tracks":[],"playlists":[],"entries":[],
+                 "favourites":[],"events":[],"segments":[],"preferences":[{"key":"appearance.theme","value":"COPPER_DUSK"}],
+                 "artists":[],"credits":[],"overrides":[]$added}
+            """.trimIndent())
+            val result = CollectionArchiveCodec.read(original.inputStream())
+            assertEquals("COPPER_DUSK", result.preferences.single().value)
+            assertEquals(0, result.smartLists.size)
+            assertEquals(0, result.lyrics.size)
+        }
     }
 
     @Test

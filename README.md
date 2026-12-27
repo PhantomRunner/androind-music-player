@@ -28,48 +28,34 @@
 | Сборка | Подпись | Назначение |
 | --- | --- | --- |
 | `debug` | отладочная | разработка |
-| `personal` | отладочная | оптимизированная сборка для своего телефона |
-| `release` | ваш ключ | публикация |
+| `personal` | ключ проекта | оптимизированная сборка для телефона и релизов |
+| `release` | ключ проекта | то же самое, для GitHub Actions |
 
 ## Релиз вручную, без настройки
 
 Три шага описаны в [UPDATING.md](UPDATING.md).
 
-## Релиз через GitHub Actions, со своим ключом
+## Релиз через GitHub Actions
 
-1. Один раз создайте ключ и сохраните его копию вне компьютера. Без него нельзя выпускать обновления с той же подписью.
-
-   ```sh
-   keytool -genkeypair -v -keystore release.jks -alias crimson -keyalg RSA -keysize 4096 -validity 10000
-   ```
-
-2. Создайте в корне `keystore.properties`. Он и `*.jks` исключены из git.
-
-   ```properties
-   storeFile=release.jks
-   storePassword=...
-   keyAlias=crimson
-   keyPassword=...
-   ```
-
-3. Один раз добавьте в GitHub четыре секрета: Settings → Secrets and variables → Actions.
+1. Ключ проекта и `keystore.properties` описаны в [UPDATING.md](UPDATING.md). Отдельный новый ключ не нужен: он не подойдёт к уже установленным версиям.
+2. Один раз добавьте в GitHub четыре секрета: Settings → Secrets and variables → Actions.
 
    | Секрет | Значение |
    | --- | --- |
-   | `KEYSTORE_BASE64` | файл ключа в Base64 |
-   | `KEYSTORE_PASSWORD` | пароль хранилища |
-   | `KEY_ALIAS` | `crimson` |
-   | `KEY_PASSWORD` | пароль ключа |
+   | `KEYSTORE_BASE64` | файл `crimson.keystore` в Base64 |
+   | `KEYSTORE_PASSWORD` | `storePassword` оттуда же |
+   | `KEY_ALIAS` | `keyAlias` из `keystore.properties` |
+   | `KEY_PASSWORD` | `keyPassword` оттуда же |
 
    Base64 в буфер обмена (PowerShell):
 
    ```powershell
-   [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\release.jks")) | Set-Clipboard
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\crimson.keystore")) | Set-Clipboard
    ```
 
 Для каждой версии:
 
-1. Увеличьте `versionCode` и `versionName` в `app/build.gradle.kts`, добавьте раздел в `CHANGELOG.md`, закоммитьте.
+1. Увеличьте `appVersion` в `app/build.gradle.kts`, добавьте раздел в `CHANGELOG.md`, закоммитьте.
 2. Отправьте тег с той же версией: `git tag v1.0.1`, затем `git push origin main v1.0.1`.
 
 GitHub Actions прогонит тесты, подпишет APK и опубликует релиз. Файл `mapping.txt` для чтения отчётов о сбоях хранится в артефактах сборки 90 дней.
@@ -84,7 +70,18 @@ GitHub Actions прогонит тесты, подпишет APK и опубли
 - Обновится только сборка, подписанная тем же ключом. `debug` не обновляется.
 - Для Google Play эту функцию нужно убрать: правила магазина запрещают приложениям обновлять себя в обход него.
 
-`personal` и `release` подписаны разными ключами, поэтому одна не обновит другую. Перед переходом сделайте резервную копию в приложении: удаление стирает плейлисты и историю.
+## Совместимость версий
+
+Сборка и тесты не пропустят релиз, который не встанет поверх прошлого:
+
+- отпечаток ключа сверяется с `app/signing-certificate.sha256`, чужой ключ останавливает сборку;
+- номер сборки вычисляется из `appVersion`;
+- `UpgradeCompatibilityTest` открывает базу каждой прошлой версии и проверяет, что данные сохранились, а выпущенные схемы не изменились;
+- `CollectionArchiveTest` читает резервные копии всех прошлых форматов.
+
+При изменении базы увеличьте её версию, добавьте миграцию и новую строку в тест. Старые строки не меняйте.
+
+Отпечаток в `app/signing-certificate.sha256` можно заменить только до первой раздачи приложения. После этого всем придётся удалить его и поставить заново.
 
 ## Устройство кода
 

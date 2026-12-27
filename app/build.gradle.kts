@@ -1,3 +1,5 @@
+import java.security.KeyStore
+import java.security.MessageDigest
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -7,6 +9,14 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+}
+
+// The only number to change for a release. Android refuses an update whose versionCode is not higher,
+// so the code is derived from the name: 1.2.3 becomes 10203.
+val appVersion = "1.0.0"
+val appVersionCode = appVersion.split('.').map(String::toInt).let { parts ->
+    require(parts.size == 3 && parts.all { it in 0..99 }) { "appVersion must look like 1.2.3 with parts up to 99" }
+    parts[0] * 10_000 + parts[1] * 100 + parts[2]
 }
 
 // The upload key and its passwords stay outside the repository. See README.md.
@@ -23,8 +33,8 @@ android {
         applicationId = "dev.violet.music"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.0.0"
+        versionCode = appVersionCode
+        versionName = appVersion
         buildConfigField("String", "UPDATE_REPOSITORY", "\"PhantomRunner/androind-music-player\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -46,11 +56,11 @@ android {
             // Without a key the build still works and produces an unsigned package.
             signingConfig = signingConfigs.findByName("release")
         }
-        // Local, non-debuggable upgrade for installations signed on this machine.
+        // The published build. Uses the debug key of this machine unless keystore.properties exists.
         create("personal") {
             initWith(getByName("release"))
             matchingFallbacks += "release"
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             isDebuggable = false
         }
     }
@@ -84,6 +94,38 @@ android {
         }
     }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+}
+
+/** Every debug key is different, so a build from another computer could not update installed apps. */
+abstract class VerifySigningKey : DefaultTask() {
+    @get:Internal abstract val keyFile: RegularFileProperty
+    @get:Internal abstract val storePassword: Property<String>
+    @get:Internal abstract val keyAlias: Property<String>
+    @get:InputFile abstract val expected: RegularFileProperty
+
+    @TaskAction
+    fun verify() {
+        val file = keyFile.get().asFile
+        if (!file.exists()) throw GradleException("Signing key not found: $file. See UPDATING.md.")
+        val certificate = KeyStore.getInstance(file, storePassword.get().toCharArray()).getCertificate(keyAlias.get())
+            ?: throw GradleException("No key named ${keyAlias.get()} in $file")
+        val actual = MessageDigest.getInstance("SHA-256").digest(certificate.encoded).joinToString("") { "%02x".format(it) }
+        if (actual != expected.get().asFile.readText().trim()) throw GradleException(
+            "This key differs from the one that signed the published versions, so Android would refuse the update.\n" +
+                "Key: $file\nIts SHA-256: $actual\nRestore the original key as described in UPDATING.md."
+        )
+    }
+}
+
+val verifySigningKey = tasks.register<VerifySigningKey>("verifySigningKey") {
+    val config = android.buildTypes.getByName("personal").signingConfig
+    keyFile.set(config?.storeFile)
+    storePassword.set(config?.storePassword)
+    keyAlias.set(config?.keyAlias)
+    expected.set(layout.projectDirectory.file("signing-certificate.sha256"))
+}
+tasks.configureEach {
+    if (name == "prePersonalBuild" || (name == "preReleaseBuild" && keystoreFile.exists())) dependsOn(verifySigningKey)
 }
 
 kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }

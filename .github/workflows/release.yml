@@ -33,11 +33,11 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Check that the tag matches versionName
+      - name: Check that the tag matches appVersion
         run: |
-          version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          version=$(sed -n 's/^val appVersion = "\(.*\)"/\1/p' app/build.gradle.kts)
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match versionName $version"
+            echo "::error::Tag $GITHUB_REF_NAME does not match appVersion $version"
             exit 1
           fi
 
