@@ -53,6 +53,7 @@ fun NowPlayingScreen(
     credits: StateFlow<List<ArtistCredit>>,
     tint: Int,
     onLyrics: () -> Unit,
+    onSound: () -> Unit = {},
     onQueue: () -> Unit,
 ) {
     val current = state.current
@@ -171,6 +172,7 @@ fun NowPlayingScreen(
                             Text(stringResource(R.string.queue))
                         }
                         TextButton(onClick = onLyrics) { Text(stringResource(R.string.local_lyrics)) }
+                        TextButton(onClick = onSound) { Text(stringResource(R.string.sound_button)) }
                         SleepButton(state, controller)
                     }
                 }

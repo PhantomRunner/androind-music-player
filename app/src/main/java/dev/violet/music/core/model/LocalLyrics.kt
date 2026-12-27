@@ -14,6 +14,8 @@ data class LocalLyrics(
         }
 }
 
+data class TrackLyrics(val lyrics: LocalLyrics, val embedded: Boolean)
+
 private val timestamp = Regex("\\[(\\d{1,3}):([0-5]?\\d)(?:[.:](\\d{1,3}))?\\]")
 private val offsetTag = Regex("\\[offset:\\s*([+-]?\\d+)\\s*\\]", RegexOption.IGNORE_CASE)
 private val metadataTag = Regex("\\[(?:ar|al|ti|au|by|length|re|ve|id):[^\\]]*\\]", RegexOption.IGNORE_CASE)

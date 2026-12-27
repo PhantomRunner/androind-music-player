@@ -4,8 +4,16 @@ import androidx.room.withTransaction
 import dev.violet.music.core.database.MusicDatabase
 import javax.inject.Inject
 
-class TrackRelinkRepository @Inject constructor(private val database: MusicDatabase) {
-    suspend fun relink(originalId: String, candidateId: String): Unit = database.withTransaction {
+class TrackRelinkRepository @Inject constructor(
+    private val database: MusicDatabase,
+    private val lyrics: LyricsFiles,
+) {
+    suspend fun relink(originalId: String, candidateId: String) {
+        mergeTracks(originalId, candidateId)
+        lyrics.move(from = candidateId, to = originalId)
+    }
+
+    private suspend fun mergeTracks(originalId: String, candidateId: String): Unit = database.withTransaction {
         require(originalId != candidateId)
         val library = database.libraryDao()
         val original = requireNotNull(library.findTrack(originalId))

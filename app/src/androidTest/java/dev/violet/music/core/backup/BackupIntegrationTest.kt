@@ -3,6 +3,7 @@ package dev.violet.music.core.backup
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.violet.music.core.data.LyricsFiles
 import dev.violet.music.core.data.SettingsRepository
 import dev.violet.music.core.data.TrackRelinkRepository
 import dev.violet.music.core.database.FavouriteEntity
@@ -56,8 +57,12 @@ class BackupIntegrationTest {
                 artists = emptyList(),
                 credits = emptyList(),
                 overrides = emptyList(),
+                lyrics = mapOf("missing" to "Words".toByteArray()),
             )
-            val repo = CollectionBackupRepository(context, database)
+            val lyrics = LyricsFiles(context)
+            lyrics.remove("missing")
+            lyrics.remove("moved-file")
+            val repo = CollectionBackupRepository(context, database, lyrics)
             val preview = BackupPreview(archive, 2, 1, 1)
             val settings = SettingsRepository(database)
             assertFalse(settings.softTransitionsEnabled.first())
@@ -71,6 +76,7 @@ class BackupIntegrationTest {
             assertEquals(AppTheme.COPPER_DUSK, settings.preferences.first().theme)
             assertTrue(settings.softTransitionsEnabled.first())
             assertTrue(settings.preferences.first().softTransitionsEnabled)
+            assertEquals("Words", lyrics.read("missing")?.decodeToString())
             settings.theme(AppTheme.MIDNIGHT_VIOLET)
             settings.setSoftTransitionsEnabled(false)
             repo.restore(preview)
@@ -79,12 +85,18 @@ class BackupIntegrationTest {
 
             val candidate = track(database, "moved-file", "Missing")
             database.collectionDao().insertFavourite(FavouriteEntity(candidate, 9))
-            TrackRelinkRepository(database).relink("missing", candidate)
+            TrackRelinkRepository(database, lyrics).relink("missing", candidate)
             assertEquals("missing", rows.entries()[1].trackId)
             assertEquals("missing", rows.events().single().trackId)
             assertEquals(setOf(available, "missing"), rows.favourites().map { it.trackId }.toSet())
             assertEquals("LOCAL", database.libraryDao().findTrack("missing")?.availability)
             assertNull(database.libraryDao().findTrack(candidate))
+            assertEquals("Words", lyrics.read("missing")?.decodeToString())
+            lyrics.write("moved-file", "Moved".toByteArray())
+            lyrics.move(from = "moved-file", to = "missing")
+            assertEquals("Words", lyrics.read("missing")?.decodeToString())
+            assertNull(lyrics.read("moved-file"))
+            lyrics.remove("missing")
         } finally {
             database.close()
         }

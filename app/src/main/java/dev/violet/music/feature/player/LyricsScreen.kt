@@ -89,7 +89,7 @@ fun LyricsScreen(
                                     picker.launch(arrayOf("text/*", "application/octet-stream", "application/x-lrc"))
                                 },
                             ) { Text(stringResource(R.string.choose_lyrics_file)) }
-                            if (document != null) {
+                            if (document != null && !result.embedded) {
                                 TextButton(enabled = !result.saving, onClick = { lyrics.remove(current.id) }) {
                                     Text(stringResource(R.string.remove_lyrics_file))
                                 }
@@ -99,6 +99,10 @@ fun LyricsScreen(
                             result.loading || result.saving || result.trackId != trackId -> LoadingState()
                             result.error ->
                                 Text(stringResource(R.string.lyrics_open_error), color = MaterialTheme.colorScheme.error)
+                            result.embedded -> Text(
+                                stringResource(R.string.lyrics_embedded),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                             document == null ->
                                 Text(stringResource(R.string.lyrics_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }

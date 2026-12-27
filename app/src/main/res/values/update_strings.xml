@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="updates">Updates</string>
+    <string name="update_automatic">Update automatically</string>
+    <string name="update_automatic_description">Checks GitHub once a day and installs new versions while the app is closed and no music is playing</string>
+    <string name="update_installed">Version %1$s is installed</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_current">Version %1$s is up to date</string>
+    <string name="update_downloading">Downloading version %1$s…</string>
+    <string name="update_ready">Version %1$s is ready to install</string>
+    <string name="update_installing">Installing version %1$s…</string>
+    <string name="update_no_connection">Could not reach GitHub. Check your connection and try again.</string>
+    <string name="update_rejected">Version %1$s cannot replace this one. Its signature or build number does not match.</string>
+    <string name="update_failed">The update was not installed. Check free space and try again.</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_install">Install</string>
+    <string name="update_notification">Open the app to install it</string>
+</resources>

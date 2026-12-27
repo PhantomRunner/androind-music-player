@@ -16,7 +16,7 @@ class MigrationTest {
 
     @Test
     fun upgradeToEightPreservesQueueSourcesFavouritesAndHistory() {
-        val name = "crimson-upgrade-7.db"
+        val name = database("crimson-upgrade-7.db")
         helper.createDatabase(name, 7).apply {
             execSQL("INSERT INTO tracks(id,serverId,title,artistName,albumTitle,albumKey,durationMs,origin,availability,dateAdded) " +
                 "VALUES ('t','remote','Свет','Кино','A','a',30000,'DEVICE','LOCAL',1)")
@@ -45,7 +45,7 @@ class MigrationTest {
 
     @Test
     fun v4ToV7KeepsEntriesAndBackfillsUnicodeSearch() {
-        val name = "offline-roadmap-v4-migration.db"
+        val name = database("offline-roadmap-v4-migration.db")
         helper.createDatabase(name, 4).apply {
             execSQL(
                 "INSERT INTO tracks (id,title,artistName,albumTitle,albumKey,durationMs,origin,availability,dateAdded) " +
@@ -81,7 +81,7 @@ class MigrationTest {
 
     @Test
     fun v2ToV4KeepsDuplicateEntriesFavouritesAndTrackIdentity() {
-        val name = "overhaul-v2-fixture.db"
+        val name = database("overhaul-v2-fixture.db")
         helper.createDatabase(name, 2).apply {
             execSQL(
                 "INSERT INTO tracks VALUES ('track','server','Fixture','Combined, Credit','Album','fixture:1',60000,NULL,'DEVICE','LOCAL',1)"
@@ -129,7 +129,7 @@ class MigrationTest {
 
     @Test
     fun v3ToV4PreservesHistoryCorrectionsAndPreferences() {
-        val name = "overhaul-v3-fixture.db"
+        val name = database("overhaul-v3-fixture.db")
         helper.createDatabase(name, 3).apply {
             execSQL(
                 "INSERT INTO tracks VALUES ('track',NULL,'Fixture','Original','Album','fixture:1',60000,NULL,'DEVICE','LOCAL',1,NULL)"
@@ -162,7 +162,7 @@ class MigrationTest {
 
     @Test
     fun migrationFromCatalogueV1PreservesIdentityMetadataAndLastScan() {
-        val name = "migration-fixture-test.db"
+        val name = database("migration-fixture-test.db")
         helper.createDatabase(name, 1).apply {
             execSQL(
                 "INSERT INTO tracks (id, serverId, title, artistName, albumTitle, albumKey, durationMs, artworkUri, origin, availability, dateAdded) VALUES ('fixture-uuid', 'fixture-server-id', 'Fixture title', 'Fixture artist', 'Fixture album', 'fixture:1', 60000, NULL, 'DEVICE', 'LOCAL', 1)"
@@ -197,4 +197,9 @@ class MigrationTest {
             close()
         }
     }
+
+    // A full path, because Room recognises a bare name only behind a forward slash.
+    private fun database(name: String): String =
+        InstrumentationRegistry.getInstrumentation().targetContext.getDatabasePath(name)
+            .also { it.parentFile?.mkdirs() }.path
 }

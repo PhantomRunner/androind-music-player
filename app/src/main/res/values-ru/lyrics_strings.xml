@@ -3,6 +3,7 @@
     <string name="local_lyrics">Текст песни</string>
     <string name="choose_lyrics_file">Выбрать файл с текстом</string>
     <string name="remove_lyrics_file">Отвязать текст</string>
-    <string name="lyrics_open_error">Не удалось прочитать файл. Выберите текстовый файл в UTF-8 или UTF-16.</string>
-    <string name="lyrics_empty">Выберите локальный файл .lrc или текстовый файл для этой песни.</string>
+    <string name="lyrics_open_error">Не удалось прочитать файл. Выберите обычный текстовый файл или .lrc.</string>
+    <string name="lyrics_empty">В тегах этого файла нет текста. Выберите локальный файл .lrc или текстовый файл.</string>
+    <string name="lyrics_embedded">Текст из аудиофайла</string>
 </resources>

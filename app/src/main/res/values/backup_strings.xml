@@ -16,7 +16,10 @@
     <string name="home_import_playlists">Transfer playlists</string>
     <string name="home_restore_collection">Restore a backup</string>
     <string name="start_local_radio">Start local radio</string>
-    <string name="local_mixes">Local mixes</string>
+    <string name="local_mixes">Mixes for today</string>
+    <string name="local_mixes_description">Built on this device from your listening. New ones every day.</string>
+    <string name="local_mix_artist">Mix · %1$s</string>
+    <string name="local_mix_discover">Not heard yet</string>
     <string name="local_mix_familiar">Favourites and familiar tracks</string>
     <string name="local_mix_rediscover">Rediscover your library</string>
     <string name="normalize_loudness">Normalize loudness</string>

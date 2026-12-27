@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.Image
 import androidx.compose.material3.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import dev.violet.music.core.data.FAVOURITES_PIN
@@ -105,12 +106,14 @@ fun HomeScreen(
                     item("local-mixes") {
                         Column {
                             SectionTitle(stringResource(R.string.local_mixes))
+                            Text(
+                                stringResource(R.string.local_mixes_description),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                             for (mix in state.mixes) {
                                 CollectionShortcut(
-                                    stringResource(when (mix.kind) {
-                                        HomeMixKind.FAMILIAR -> R.string.local_mix_familiar
-                                        HomeMixKind.REDISCOVER -> R.string.local_mix_rediscover
-                                    }), PlaybackIcons.Play, { onPlayMix(mix.ids) },
+                                    mix.title(LocalContext.current), PlaybackIcons.Play, { onPlayMix(mix.ids) },
                                     Modifier.padding(vertical = 3.dp), trackCountLabel(mix.ids.size),
                                 )
                             }

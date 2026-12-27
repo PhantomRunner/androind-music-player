@@ -49,6 +49,8 @@ import dev.violet.music.feature.player.MiniPlayer
 import dev.violet.music.feature.player.LyricsViewModel
 import dev.violet.music.feature.player.PlayerViewModel
 import dev.violet.music.feature.search.SearchViewModel
+import dev.violet.music.feature.sound.SoundViewModel
+import dev.violet.music.feature.update.UpdateViewModel
 import dev.violet.music.feature.transfer.PlaylistImportViewModel
 import kotlinx.coroutines.launch
 
@@ -65,8 +67,12 @@ fun VioletApp(
     playlistImportViewModel: PlaylistImportViewModel,
     backupViewModel: BackupViewModel,
     lyricsViewModel: LyricsViewModel,
+    soundViewModel: SoundViewModel,
+    updateViewModel: UpdateViewModel,
     onPermission: () -> Unit,
     onAndroidSettings: () -> Unit,
+    openRoute: String? = null,
+    onRouteOpened: () -> Unit = {},
 ) {
     val playback by playerViewModel.uiState.collectAsStateWithLifecycle()
     val artworkTint by playerViewModel.artworkTint.collectAsStateWithLifecycle()
@@ -145,6 +151,12 @@ fun VioletApp(
         onRadio = playerViewModel::playRadioFromTrack,
     )
     val entry by navController.currentBackStackEntryAsState()
+    LaunchedEffect(openRoute, entry != null) {
+        if (openRoute == null || entry == null) return@LaunchedEffect
+        if (mainTabs.any { it.route == openRoute }) navController.openMainTab(openRoute)
+        else navController.navigate(openRoute) { launchSingleTop = true }
+        onRouteOpened()
+    }
     LaunchedEffect(addition.completion) {
         val completion = addition.completion ?: return@LaunchedEffect
         completion.origin?.let { origin ->
@@ -268,6 +280,8 @@ fun VioletApp(
                 playlistImportViewModel,
                 backupViewModel,
                 lyricsViewModel,
+                soundViewModel,
+                updateViewModel,
                 onPermission,
                 onAndroidSettings,
                 onTrackMenu = { track, filter, occurrence ->

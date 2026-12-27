@@ -32,6 +32,8 @@ abstract class MusicDatabase : RoomDatabase() {
 
     abstract fun experienceDao(): ExperienceDao
 
+    abstract fun mixDao(): MixDao
+
     abstract fun listeningDao(): ListeningDao
 
     abstract fun portableCollectionDao(): PortableCollectionDao

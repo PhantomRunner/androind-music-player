@@ -8,4 +8,13 @@
         <item name="android:windowBackground">@color/observer_black</item>
         <item name="android:colorAccent">#FF4658</item>
     </style>
+    <color name="widget_text">#F2E3DB</color>
+    <color name="widget_text_secondary">#B47E77</color>
+    <style name="WidgetButton">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:scaleType">fitCenter</item>
+    </style>
 </resources>

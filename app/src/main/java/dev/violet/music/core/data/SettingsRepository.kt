@@ -8,6 +8,11 @@ import dev.violet.music.core.model.DisplayMode
 import dev.violet.music.core.model.HistoryPeriod
 import dev.violet.music.core.model.LibraryCategory
 import dev.violet.music.core.model.LibraryPreferences
+import dev.violet.music.core.model.SoundSettings
+import dev.violet.music.core.model.decodeBands
+import dev.violet.music.core.model.encodeBands
+import dev.violet.music.core.model.pitchSemitones
+import dev.violet.music.core.model.playbackSpeed
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -18,6 +23,12 @@ private const val RECENT_SEARCHES = "search.recentQueries"
 private const val SEARCH_HISTORY_LIMIT = 10
 // Retain the original key so existing choices and backups remain readable.
 private const val SOFT_TRANSITIONS = "playback.crossfade"
+private const val EQUALIZER_ENABLED = "sound.equalizer"
+private const val EQUALIZER_BANDS = "sound.bands"
+private const val SPEED = "sound.speed"
+private const val PITCH = "sound.pitch"
+private const val AUTO_UPDATE = "updates.automatic"
+private const val SKIP_SILENCE = "sound.skipSilence"
 
 @Singleton
 class SettingsRepository @Inject constructor(private val database: MusicDatabase) {
@@ -55,6 +66,29 @@ class SettingsRepository @Inject constructor(private val database: MusicDatabase
                 autoplay = values["playback.autoplay"] != "false",
             )
         }
+
+    val sound = database.experienceDao().preferences().map { rows ->
+        val values = rows.associate { it.key to it.value }
+        SoundSettings(
+            equalizerEnabled = values[EQUALIZER_ENABLED] == "true",
+            bands = decodeBands(values[EQUALIZER_BANDS]),
+            speed = playbackSpeed(values[SPEED]?.toFloatOrNull()),
+            pitchSemitones = pitchSemitones(values[PITCH]?.toIntOrNull()),
+            skipSilence = values[SKIP_SILENCE] == "true",
+        )
+    }.distinctUntilChanged()
+
+    suspend fun sound(value: SoundSettings) = database.withTransaction {
+        save(EQUALIZER_ENABLED, value.equalizerEnabled.toString())
+        save(EQUALIZER_BANDS, encodeBands(value.bands))
+        save(SPEED, value.speed.toString())
+        save(PITCH, value.pitchSemitones.toString())
+        save(SKIP_SILENCE, value.skipSilence.toString())
+    }
+
+    val autoUpdate = database.experienceDao().observePreference(AUTO_UPDATE).map { it != "false" }.distinctUntilChanged()
+
+    suspend fun autoUpdate(enabled: Boolean) = save(AUTO_UPDATE, enabled.toString())
 
     suspend fun autoplay(enabled: Boolean) = save("playback.autoplay", enabled.toString())
 

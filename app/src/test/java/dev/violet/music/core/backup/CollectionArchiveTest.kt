@@ -7,6 +7,7 @@ import dev.violet.music.core.database.PreferenceEntity
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -41,6 +42,25 @@ class CollectionArchiveTest {
         val result = CollectionArchiveCodec.read(original.inputStream())
         assertEquals("COPPER_DUSK", result.preferences.single().value)
         assertEquals(0, result.smartLists.size)
+    }
+
+    @Test
+    fun linkedLyricsTravelWithTheirTracks() {
+        val ids = listOf("local:1/ü", "local:2")
+        val lyrics = ids.associateWith { "[00:01.00]Строка для $it".encodeToByteArray() }
+        val expected = CollectionArchive(
+            ids.map { PortableTrack(it, "Fixture", "Artist", "Album", 60_000, 1) },
+            emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(),
+            emptyList(), emptyList(), emptyList(), lyrics = lyrics,
+        )
+        val bytes = ByteArrayOutputStream().also { CollectionArchiveCodec.write(expected, it) }.toByteArray()
+        val restored = CollectionArchiveCodec.read(bytes.inputStream())
+        assertEquals(ids.toSet(), restored.lyrics.keys)
+        for (id in ids) assertArrayEquals(lyrics[id], restored.lyrics[id])
+        assertEquals(emptySet<String>(), restored.requiredTracks())
+        assertThrows(IllegalArgumentException::class.java) {
+            CollectionArchiveCodec.write(expected.copy(tracks = emptyList()), ByteArrayOutputStream())
+        }
     }
 
     @Test

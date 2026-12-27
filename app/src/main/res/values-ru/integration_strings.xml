@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shuffle_library">Перемешать всё</string>
+    <string name="shortcut_search">Поиск</string>
+    <string name="widget_description">Текущий трек и кнопки управления</string>
+    <string name="share_recap">Поделиться итогами</string>
+</resources>

@@ -1,0 +1,17 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="shuffle" android:icon="@drawable/shortcut_shuffle"
+        android:shortcutShortLabel="@string/shuffle_library">
+        <intent android:action="dev.violet.music.action.SHUFFLE_ALL"
+            android:targetPackage="dev.violet.music" android:targetClass="dev.violet.music.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="favourites" android:icon="@drawable/shortcut_favourites"
+        android:shortcutShortLabel="@string/favourites">
+        <intent android:action="dev.violet.music.action.FAVOURITES"
+            android:targetPackage="dev.violet.music" android:targetClass="dev.violet.music.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="search" android:icon="@drawable/shortcut_search"
+        android:shortcutShortLabel="@string/shortcut_search">
+        <intent android:action="dev.violet.music.action.SEARCH"
+            android:targetPackage="dev.violet.music" android:targetClass="dev.violet.music.MainActivity" />
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_title">Звук и эквалайзер</string>
+    <string name="sound_button">Звук</string>
+    <string name="sound_description">Десятиполосный эквалайзер, скорость, тональность и пропуск тишины</string>
+    <string name="sound_equalizer">Эквалайзер</string>
+    <string name="sound_equalizer_description">При усилении полос общий уровень снижается автоматически, поэтому перегруза не будет. В выключенном состоянии звук не меняется.</string>
+    <string name="sound_gain">%1$+.1f дБ</string>
+    <string name="sound_hertz">%1$d Гц</string>
+    <string name="sound_kilohertz">%1$d кГц</string>
+    <string name="sound_tempo">Скорость и тональность</string>
+    <string name="sound_tempo_description">Скорость не меняет высоту звука. Пока любое из значений изменено, мягкие переходы не работают.</string>
+    <string name="sound_speed">Скорость</string>
+    <string name="sound_speed_value">%1$.2f×</string>
+    <string name="sound_pitch">Тональность</string>
+    <string name="sound_pitch_value">Полутона: %1$+d</string>
+    <string name="sound_skip_silence">Пропускать тишину</string>
+    <string name="sound_skip_silence_description">Сокращает долгие паузы внутри треков и между ними</string>
+    <string name="sound_reset">Сбросить звук</string>
+    <string name="preset_flat">Ровный</string>
+    <string name="preset_bass">Бас</string>
+    <string name="preset_treble">Высокие</string>
+    <string name="preset_vocal">Вокал</string>
+    <string name="preset_rock">Рок</string>
+    <string name="preset_electronic">Электроника</string>
+    <string name="preset_acoustic">Акустика</string>
+    <string name="preset_classical">Классика</string>
+    <string name="preset_quiet">Тихое прослушивание</string>
+    <string name="sound_gain_zero">0 дБ</string>
+    <string name="sound_pitch_zero">Исходная</string>
+</resources>

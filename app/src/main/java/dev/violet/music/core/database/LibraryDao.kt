@@ -102,6 +102,10 @@ interface LibraryDao {
     )
     fun observeCatalogue(query: SupportSQLiteQuery): Flow<List<Track>>
 
+    @RawQuery suspend fun albumPage(query: SupportSQLiteQuery): List<AlbumSummary>
+
+    @RawQuery suspend fun artistPage(query: SupportSQLiteQuery): List<ArtistSummary>
+
     @RawQuery suspend fun selectIds(query: SupportSQLiteQuery): List<String>
 
     @RawQuery(

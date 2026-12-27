@@ -6,6 +6,7 @@ import androidx.room.withTransaction
 import dev.violet.music.core.database.SmartPlaylistEntity
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.violet.music.core.data.COLLECTION_PINS
+import dev.violet.music.core.data.LyricsFiles
 import dev.violet.music.core.data.artistKey
 import dev.violet.music.core.database.ArtistEntity
 import dev.violet.music.core.database.MusicDatabase
@@ -40,18 +41,20 @@ class BackupPreview internal constructor(
 class CollectionBackupRepository @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val database: MusicDatabase,
+    private val lyricsFiles: LyricsFiles,
 ) {
     private val rows get() = database.portableCollectionDao()
     private val coverDirectory get() = File(context.filesDir, "playlist-covers")
 
     suspend fun export(uri: Uri) = withContext(Dispatchers.IO) {
         require(uri.scheme == "content")
+        val lyrics = readLyrics()
         val snapshot = database.withTransaction {
             val playlists = rows.playlists()
             val covers = readCovers(playlists.mapNotNull { it.coverFileName }.toSet())
             val credits = rows.manualCredits()
             CollectionArchive(
-                rows.referencedTracks().map {
+                (rows.referencedTracks() + lyrics.keys.toList().chunked(256).flatMap { rows.tracks(it) }).distinctBy { it.id }.map {
                     PortableTrack(it.id, it.title, it.artistName, it.albumTitle, it.durationMs, it.dateAdded)
                 },
                 playlists.map { it.copy(coverFileName = it.coverFileName?.takeIf(covers::containsKey)) },
@@ -65,6 +68,7 @@ class CollectionBackupRepository @Inject constructor(
                 credits.map { it.artistId }.distinct().chunked(256).flatMap { rows.artists(it) },
                 credits, rows.overrides(), covers,
                 database.discoveryDao().snapshot().map { it.playlist },
+                lyrics,
             )
         }
         currentCoroutineContext().ensureActive()
@@ -79,7 +83,7 @@ class CollectionBackupRepository @Inject constructor(
             CollectionArchiveCodec.read(it)
         }
         val mapping = database.withTransaction { matchTracks(archive.tracks) }
-        BackupPreview(archive, archive.playlists.size + archive.smartLists.size, archive.favourites.size, mapping.count { it.value == null })
+        BackupPreview(archive, archive.playlists.size + archive.smartLists.size, archive.favourites.size, archive.requiredTracks().count { mapping[it] == null })
     }
 
     suspend fun restore(preview: BackupPreview): Unit = withContext(Dispatchers.IO) {
@@ -87,12 +91,21 @@ class CollectionBackupRepository @Inject constructor(
         currentCoroutineContext().ensureActive()
         withContext(NonCancellable) {
             val newCovers = mutableListOf<File>()
+            val newLyrics = mutableListOf<String>()
             var committed = false
             try {
                 database.withTransaction {
                     val mapping = matchTracks(archive.tracks)
-                    val tracks = archive.tracks.associate { track ->
-                        track.id to (mapping[track.id] ?: createPlaceholder(track))
+                    val required = archive.requiredTracks()
+                    val tracks = mutableMapOf<String, String>()
+                    for (track in archive.tracks) {
+                        val target = mapping[track.id]
+                            ?: if (track.id in required) createPlaceholder(track) else continue
+                        tracks[track.id] = target
+                    }
+                    for ((track, bytes) in archive.lyrics) {
+                        val target = tracks[track] ?: continue
+                        if (lyricsFiles.writeIfAbsent(target, bytes)) newLyrics += target
                     }
                     val collection = database.collectionDao()
                     val experience = database.experienceDao()
@@ -152,7 +165,10 @@ class CollectionBackupRepository @Inject constructor(
                 }
                 committed = true
             } finally {
-                if (!committed) newCovers.forEach { it.delete() }
+                if (!committed) {
+                    newCovers.forEach { it.delete() }
+                    newLyrics.forEach { lyricsFiles.remove(it) }
+                }
             }
         }
     }
@@ -165,16 +181,28 @@ class CollectionBackupRepository @Inject constructor(
         JsonArray(keys.map(::JsonPrimitive)).toString()
     }.getOrDefault(value)
 
-    private suspend fun matchTracks(tracks: List<PortableTrack>): Map<String, String?> {
-        val matcher = PlaylistMatcher(database.collectionDao().importCandidates())
-        val knownTracks = mutableSetOf<String>()
+    private suspend fun readLyrics(): Map<String, ByteArray> {
+        val lyrics = linkedMapOf<String, ByteArray>()
+        forEachCataloguePage { page ->
+            for (track in lyricsFiles.linked(page)) lyricsFiles.read(track)?.let { lyrics[track] = it }
+        }
+        return lyrics
+    }
+
+    private suspend fun forEachCataloguePage(use: suspend (List<String>) -> Unit) {
         var cursor = ""
         while (true) {
             val page = rows.cataloguePage(cursor)
-            if (page.isEmpty()) break
-            knownTracks.addAll(page)
+            if (page.isEmpty()) return
+            use(page)
             cursor = page.last()
         }
+    }
+
+    private suspend fun matchTracks(tracks: List<PortableTrack>): Map<String, String?> {
+        val matcher = PlaylistMatcher(database.collectionDao().importCandidates())
+        val knownTracks = mutableSetOf<String>()
+        forEachCataloguePage(knownTracks::addAll)
         return tracks.associate { track ->
             val match = if (track.id in knownTracks) track.id else {
                 val source = ImportedTrack(track.title, track.artist, track.album, track.durationMs.takeIf { it > 0 })

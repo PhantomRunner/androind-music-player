@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -8,6 +9,12 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+// The upload key and its passwords stay outside the repository. See README.md.
+val keystoreFile = rootProject.file("keystore.properties")
+val keystore = Properties().apply { if (keystoreFile.exists()) keystoreFile.inputStream().use(::load) }
+
+val integrationOnJvm = providers.gradleProperty("integrationOnJvm").isPresent
+
 android {
     namespace = "dev.violet.music"
     compileSdk = 36
@@ -16,13 +23,30 @@ android {
         applicationId = "dev.violet.music"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.4.0"
+        versionCode = 6
+        versionName = "1.0.0"
+        buildConfigField("String", "UPDATE_REPOSITORY", "\"PhantomRunner/androind-music-player\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // Local, non-debuggable upgrade for installations signed on this machine.
+    signingConfigs {
+        if (keystoreFile.exists()) create("release") {
+            storeFile = rootProject.file(keystore.getProperty("storeFile"))
+            storePassword = keystore.getProperty("storePassword")
+            keyAlias = keystore.getProperty("keyAlias")
+            keyPassword = keystore.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Without a key the build still works and produces an unsigned package.
+            signingConfig = signingConfigs.findByName("release")
+        }
+        // Local, non-debuggable upgrade for installations signed on this machine.
         create("personal") {
             initWith(getByName("release"))
             matchingFallbacks += "release"
@@ -40,6 +64,25 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     sourceSets["androidTest"].assets.srcDir("schemas")
+    // Runs the instrumented tests on Robolectric when no device is at hand: -PintegrationOnJvm
+    if (integrationOnJvm) {
+        sourceSets["test"].java.srcDir("src/androidTest/java")
+        sourceSets["debug"].assets.srcDir("schemas")
+    }
+    // Per-language bundles would break the in-app language list in system settings.
+    bundle.language.enableSplit = false
+    testOptions.unitTests.isIncludeAndroidResources = true
+    testOptions.unitTests.all {
+        it.maxParallelForks = 3
+        it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        // These need real decoders, audio output, the system MediaStore or a main thread that is not the test's own.
+        if (integrationOnJvm) it.filter {
+            for (name in listOf("Gapless", "PlaybackIntegration", "PlaybackRecovery", "SoftTransition", "MediaStoreScanner", "OfflineAcceptance",
+                "CollectionUi", "PlaylistTrackPicker", "PlaylistCover",
+                "LibraryExperienceUiTest.returning", "LibraryExperienceUiTest.fullCollection"))
+                excludeTestsMatching("*.$name*")
+        }
+    }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
 
@@ -72,6 +115,15 @@ dependencies {
     implementation(libs.coil.compose)
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.junit)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.test)
+    if (integrationOnJvm) {
+        testImplementation(libs.androidx.test.runner)
+        testImplementation(libs.room.testing)
+        testImplementation(libs.androidx.test.espresso)
+    }
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.room.testing)

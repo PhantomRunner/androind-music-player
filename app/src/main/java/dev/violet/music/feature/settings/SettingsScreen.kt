@@ -1,12 +1,11 @@
 package dev.violet.music.feature.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -19,6 +18,7 @@ import dev.violet.music.core.media.ScanStatus
 import dev.violet.music.core.model.AppTheme
 import dev.violet.music.core.ui.MessageCard
 import dev.violet.music.core.ui.SectionTitle
+import dev.violet.music.core.ui.SwitchSetting
 import dev.violet.music.core.ui.libraryNotices
 import dev.violet.music.core.ui.trackCountLabel
 import dev.violet.music.feature.library.LibraryUiState
@@ -38,6 +38,9 @@ fun SettingsScreen(
     onSoftTransitionsEnabled: (Boolean) -> Unit = {},
     onImport: () -> Unit = {},
     onAutoplay: (Boolean) -> Unit = {},
+    onSound: () -> Unit = {},
+    updateReady: Boolean = false,
+    updates: (@Composable () -> Unit)? = null,
     onStats: () -> Unit = {},
 ) {
     LazyColumn(
@@ -45,6 +48,8 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item("title") { SectionTitle(stringResource(R.string.settings)) }
+        // An update that waits for the listener goes first. Otherwise the section stays near the end.
+        if (updateReady && updates != null) item("updates") { updates() }
         libraryNotices(state, onPermission, onSettings, onRefresh)
         item("device") {
             MessageCard(
@@ -119,12 +124,19 @@ fun SettingsScreen(
             Button(onClick = onStats) { Text(stringResource(R.string.listening_stats)) }
         }
         item("playback") { SectionTitle(stringResource(R.string.playback_settings)) }
+        item("sound") {
+            ListItem(
+                modifier = Modifier.clickable(role = Role.Button, onClick = onSound),
+                headlineContent = { Text(stringResource(R.string.sound_title)) },
+                supportingContent = { Text(stringResource(R.string.sound_description)) },
+            )
+        }
         item("autoplay") {
-            AudioSetting(stringResource(R.string.auto_continue), stringResource(R.string.auto_description),
+            SwitchSetting(stringResource(R.string.auto_continue), stringResource(R.string.auto_description),
                 state.preferences.autoplay, onAutoplay)
         }
         item("loudness") {
-            AudioSetting(
+            SwitchSetting(
                 title = stringResource(R.string.normalize_loudness),
                 description = stringResource(R.string.normalize_loudness_description),
                 enabled = state.preferences.normalizeLoudness,
@@ -132,13 +144,14 @@ fun SettingsScreen(
             )
         }
         item("soft-transitions") {
-            AudioSetting(
+            SwitchSetting(
                 title = stringResource(R.string.soft_transitions),
                 description = stringResource(R.string.soft_transitions_description),
                 enabled = state.preferences.softTransitionsEnabled,
                 onChange = onSoftTransitionsEnabled,
             )
         }
+        if (!updateReady && updates != null) item("updates") { updates() }
         item("privacy") {
             MessageCard(
                 stringResource(R.string.privacy_title),
@@ -153,14 +166,4 @@ fun SettingsScreen(
             )
         }
     }
-}
-
-@Composable
-private fun AudioSetting(title: String, description: String, enabled: Boolean, onChange: (Boolean) -> Unit) {
-    ListItem(
-        modifier = Modifier.toggleable(value = enabled, role = Role.Switch, onValueChange = onChange),
-        headlineContent = { Text(title) },
-        supportingContent = { Text(description) },
-        trailingContent = { Switch(checked = enabled, onCheckedChange = null) },
-    )
 }

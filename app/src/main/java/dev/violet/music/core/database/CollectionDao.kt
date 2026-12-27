@@ -111,6 +111,12 @@ interface CollectionDao {
     @Query("SELECT EXISTS(SELECT 1 FROM favourites WHERE trackId = :id)")
     suspend fun isFavourite(id: String): Boolean
 
+    @Query("SELECT EXISTS(SELECT 1 FROM favourites WHERE trackId = :id)")
+    fun observeFavourite(id: String): Flow<Boolean>
+
+    @androidx.room.RawQuery
+    suspend fun playlistPage(query: androidx.sqlite.db.SupportSQLiteQuery): List<PlaylistSummary>
+
     @Insert suspend fun insertPlaylist(playlist: PlaylistEntity)
 
     @Query(

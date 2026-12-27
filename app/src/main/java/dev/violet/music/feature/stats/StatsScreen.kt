@@ -1,5 +1,6 @@
 package dev.violet.music.feature.stats
 
+import android.content.Intent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -9,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -60,6 +62,14 @@ fun StatsScreen(
                             stringResource(R.string.history_empty_description),
                         )
                     }
+                if (state.stats.totals.plays > 0) item("share") {
+                    val context = LocalContext.current
+                    OutlinedButton(onClick = {
+                        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT, listeningRecap(context, state))
+                        context.startActivity(Intent.createChooser(send, null))
+                    }) { Text(stringResource(R.string.share_recap)) }
+                }
                 item("daily-heading") { SectionTitle(stringResource(R.string.daily_activity)) }
                 item("daily-chart") { ActivityChart(state.stats.days) }
                 items(state.stats.days, key = { "day:${it.start}" }) { bucket ->

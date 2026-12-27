@@ -11,13 +11,17 @@ import java.util.UUID
 class PlaybackMediaButtonReceiver : MediaButtonReceiver() {
     override fun shouldStartForegroundService(context: Context, intent: Intent): Boolean {
         if (!AudioPermission.isGranted(context)) return false
-        intent.putExtra(EXTRA_RECEIVER_TOKEN, receiverToken)
+        sign(intent)
         return true
     }
 
     companion object {
         private const val EXTRA_RECEIVER_TOKEN = "dev.violet.music.extra.MEDIA_BUTTON_RECEIVER_TOKEN"
         private val receiverToken = UUID.randomUUID().toString()
+
+        internal fun sign(intent: Intent) {
+            intent.putExtra(EXTRA_RECEIVER_TOKEN, receiverToken)
+        }
 
         internal fun accepts(intent: Intent): Boolean =
             intent.getStringExtra(EXTRA_RECEIVER_TOKEN) == receiverToken

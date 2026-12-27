@@ -26,6 +26,8 @@ private const val PENDING_TRACK = "lyrics.picker.track"
 internal data class LyricsUiState(
     val trackId: String? = null,
     val lyrics: LocalLyrics? = null,
+    /** Read from the audio file itself, so there is no linked copy to remove. */
+    val embedded: Boolean = false,
     val loading: Boolean = false,
     val saving: Boolean = false,
     val error: Boolean = false,
@@ -45,7 +47,8 @@ class LyricsViewModel @Inject constructor(
         if (track == null) flowOf(LyricsUiState())
         else flow {
             emit(LyricsUiState(track, loading = true))
-            emit(LyricsUiState(track, repository.load(track)))
+            val found = repository.load(track)
+            emit(LyricsUiState(track, found?.lyrics, embedded = found?.embedded == true))
         }.catch { emit(LyricsUiState(track, error = true)) }
     }
     internal val state = combine(documents, edit) { doc, operation ->

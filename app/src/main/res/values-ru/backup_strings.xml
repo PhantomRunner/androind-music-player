@@ -16,7 +16,10 @@
     <string name="home_import_playlists">Перенести плейлисты</string>
     <string name="home_restore_collection">Восстановить копию</string>
     <string name="start_local_radio">Запустить локальное радио</string>
-    <string name="local_mixes">Локальные миксы</string>
+    <string name="local_mixes">Миксы на сегодня</string>
+    <string name="local_mixes_description">Собраны на устройстве по вашим прослушиваниям. Каждый день новые.</string>
+    <string name="local_mix_artist">Микс · %1$s</string>
+    <string name="local_mix_discover">Ещё не слушали</string>
     <string name="local_mix_familiar">Избранное и знакомые треки</string>
     <string name="local_mix_rediscover">Заново открыть медиатеку</string>
     <string name="normalize_loudness">Выровнять громкость</string>

@@ -1,5 +1,6 @@
 package dev.violet.music.core.backup
 
+import dev.violet.music.core.data.MAX_LYRICS_BYTES
 import dev.violet.music.core.database.ArtistCreditEntity
 import dev.violet.music.core.database.ArtistEntity
 import dev.violet.music.core.database.ArtistOverrideEntity
@@ -53,22 +54,34 @@ internal data class CollectionArchive(
     val overrides: List<ArtistOverrideEntity>,
     val covers: Map<String, ByteArray> = emptyMap(),
     val smartLists: List<SmartPlaylist> = emptyList(),
-)
+    /** Lyrics files linked by the listener, by track. */
+    val lyrics: Map<String, ByteArray> = emptyMap(),
+) {
+    /** Tracks the collection cannot be restored without, even as unavailable placeholders. */
+    fun requiredTracks(): Set<String> =
+        (entries.mapNotNull { it.trackId } + favourites.map { it.trackId } + events.map { it.trackId } +
+            overrides.map { it.trackId }).toSet()
+}
 
 internal object CollectionArchiveCodec {
     private const val MANIFEST = "collection.json"
     private const val FORMAT = "violet-collection"
-    private const val VERSION = 2
+    private const val VERSION = 3
     private const val MANIFEST_LIMIT = 32 * 1024 * 1024
     internal const val COVER_LIMIT = 2 * 1024 * 1024
     internal const val COVERS_LIMIT = 32 * 1024 * 1024
+    private const val LYRICS_LIMIT = 32 * 1024 * 1024
     internal val coverName = Regex("[a-f0-9-]{36}\\.jpg")
+    private val lyricsName = Regex("[0-9]{1,6}\\.lrc")
 
     fun write(archive: CollectionArchive, output: OutputStream) {
         validate(archive)
-        val manifest = encode(archive).toString().encodeToByteArray()
+        // Track IDs are not valid file names, so the manifest maps them to numbered entries.
+        val lyrics = archive.lyrics.entries.withIndex().associate { (index, entry) -> "$index.lrc" to entry }
+        val manifest = encode(archive, lyrics.mapValues { it.value.key }).toString().encodeToByteArray()
         require(manifest.size <= MANIFEST_LIMIT)
         require(archive.covers.values.sumOf { it.size.toLong() } <= COVERS_LIMIT)
+        require(archive.lyrics.values.sumOf { it.size.toLong() } <= LYRICS_LIMIT)
         ZipOutputStream(output).use { zip ->
             zip.putNextEntry(ZipEntry(MANIFEST))
             zip.write(manifest)
@@ -79,6 +92,12 @@ internal object CollectionArchiveCodec {
                 zip.write(bytes)
                 zip.closeEntry()
             }
+            for ((name, entry) in lyrics) {
+                require(entry.value.size <= MAX_LYRICS_BYTES)
+                zip.putNextEntry(ZipEntry("lyrics/$name"))
+                zip.write(entry.value)
+                zip.closeEntry()
+            }
         }
     }
 
@@ -86,10 +105,13 @@ internal object CollectionArchiveCodec {
         var manifest: ByteArray? = null
         val covers = mutableMapOf<String, ByteArray>()
         var coverBytes = 0
+        val lyrics = mutableMapOf<String, ByteArray>()
+        var lyricsBytes = 0
         ZipInputStream(input).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
                 val cover = entry.name.removePrefix("covers/")
+                val lyric = entry.name.removePrefix("lyrics/")
                 when {
                     entry.name == MANIFEST && manifest == null -> manifest = zip.readLimited(MANIFEST_LIMIT)
                     entry.name.startsWith("covers/") && coverName.matches(cover) && cover !in covers -> {
@@ -98,14 +120,26 @@ internal object CollectionArchiveCodec {
                         covers[cover] = bytes
                         coverBytes += bytes.size
                     }
+                    entry.name.startsWith("lyrics/") && lyricsName.matches(lyric) && lyric !in lyrics -> {
+                        val bytes = zip.readLimited(minOf(MAX_LYRICS_BYTES, LYRICS_LIMIT - lyricsBytes))
+                        lyrics[lyric] = bytes
+                        lyricsBytes += bytes.size
+                    }
                     else -> error("Unexpected archive entry")
                 }
                 zip.closeEntry()
             }
         }
-        return decode(Json.parseToJsonElement(requireNotNull(manifest).decodeToString()).jsonObject)
-            .copy(covers = covers)
+        val json = Json.parseToJsonElement(requireNotNull(manifest).decodeToString()).jsonObject
+        return decode(json)
+            .copy(covers = covers, lyrics = decodeLyrics(json, lyrics))
             .also(::validate)
+    }
+
+    private fun decodeLyrics(json: JsonObject, files: Map<String, ByteArray>): Map<String, ByteArray> {
+        if (json.integer("version") < 3) return emptyMap()
+        val rows = json.rows("lyrics") { string("track") to files.getValue(string("file")) }
+        return rows.toMap().also { require(it.size == rows.size) }
     }
 
     private fun InputStream.readLimited(limit: Int): ByteArray {
@@ -120,7 +154,7 @@ internal object CollectionArchiveCodec {
         return output.toByteArray()
     }
 
-    private fun encode(data: CollectionArchive): JsonObject = JsonObject(
+    private fun encode(data: CollectionArchive, lyrics: Map<String, String>): JsonObject = JsonObject(
         mapOf(
             "format" to JsonPrimitive(FORMAT),
             "version" to JsonPrimitive(VERSION),
@@ -130,6 +164,7 @@ internal object CollectionArchiveCodec {
                     "favourites" to it.favourites, "listening" to it.listening.name,
                     "period" to it.period.name, "sort" to it.sort.name)
             }),
+            "lyrics" to JsonArray(lyrics.map { (file, track) -> row("track" to track, "file" to file) }),
             "tracks" to JsonArray(data.tracks.map {
                 row("id" to it.id, "title" to it.title, "artist" to it.artist, "album" to it.album,
                     "duration" to it.durationMs, "added" to it.dateAdded)
@@ -248,7 +283,7 @@ internal object CollectionArchiveCodec {
         require(data.playlists.all { it.name.isNotBlank() && it.name.length <= 120 })
         require(data.playlists.all { it.coverFileName == null || it.coverFileName in data.covers })
         require(data.entries.all { it.playlistId in playlists && (it.trackId == null || it.trackId in tracks) && it.position >= 0 })
-        require(data.favourites.all { it.trackId in tracks })
+        require(data.favourites.all { it.trackId in tracks } && data.lyrics.keys.all { it in tracks })
         require(data.events.all { it.trackId in tracks && it.listenedMs >= 0 })
         require(data.segments.all { it.eventId in events && it.sequence >= 0 && it.endedAt >= it.startedAt && it.listenedMs >= 0 })
         require(data.overrides.all { it.trackId in tracks && it.role in artistRoles })

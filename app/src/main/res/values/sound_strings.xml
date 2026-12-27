@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_title">Sound and equalizer</string>
+    <string name="sound_button">Sound</string>
+    <string name="sound_description">Ten-band equalizer, speed, pitch and silence skipping</string>
+    <string name="sound_equalizer">Equalizer</string>
+    <string name="sound_equalizer_description">Boosted curves are lowered automatically so loud music never clips. When off, audio is untouched.</string>
+    <string name="sound_gain">%1$+.1f dB</string>
+    <string name="sound_hertz">%1$d Hz</string>
+    <string name="sound_kilohertz">%1$d kHz</string>
+    <string name="sound_tempo">Speed and pitch</string>
+    <string name="sound_tempo_description">Speed keeps the original pitch. Soft transitions pause while either value is changed.</string>
+    <string name="sound_speed">Speed</string>
+    <string name="sound_speed_value">%1$.2f×</string>
+    <string name="sound_pitch">Pitch</string>
+    <string name="sound_pitch_value">Semitones: %1$+d</string>
+    <string name="sound_skip_silence">Skip silence</string>
+    <string name="sound_skip_silence_description">Shortens long silent passages inside and between tracks</string>
+    <string name="sound_reset">Reset sound</string>
+    <string name="preset_flat">Flat</string>
+    <string name="preset_bass">Bass</string>
+    <string name="preset_treble">Treble</string>
+    <string name="preset_vocal">Vocal</string>
+    <string name="preset_rock">Rock</string>
+    <string name="preset_electronic">Electronic</string>
+    <string name="preset_acoustic">Acoustic</string>
+    <string name="preset_classical">Classical</string>
+    <string name="preset_quiet">Quiet listening</string>
+    <string name="sound_gain_zero">0 dB</string>
+    <string name="sound_pitch_zero">Original</string>
+</resources>

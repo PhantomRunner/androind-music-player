@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shuffle_library">Shuffle library</string>
+    <string name="shortcut_search">Search</string>
+    <string name="widget_description">Current track with playback controls</string>
+    <string name="share_recap">Share summary</string>
+</resources>

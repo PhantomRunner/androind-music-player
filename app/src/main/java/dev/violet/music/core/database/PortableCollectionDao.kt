@@ -46,6 +46,9 @@ interface PortableCollectionDao {
     @Query("SELECT id FROM tracks WHERE id > :after ORDER BY id LIMIT 256")
     suspend fun cataloguePage(after: String): List<String>
 
+    @Query("SELECT * FROM tracks WHERE id IN (:ids) ORDER BY id")
+    suspend fun tracks(ids: List<String>): List<TrackEntity>
+
     @Query("SELECT id FROM playlists WHERE importKey = :key")
     suspend fun playlistByImportKey(key: String): String?
 

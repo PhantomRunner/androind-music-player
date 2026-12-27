@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="updates">Обновления</string>
+    <string name="update_automatic">Обновлять автоматически</string>
+    <string name="update_automatic_description">Раз в день проверяет GitHub и ставит новую версию, когда приложение закрыто и музыка не играет</string>
+    <string name="update_installed">Установлена версия %1$s</string>
+    <string name="update_checking">Проверка…</string>
+    <string name="update_current">Версия %1$s — последняя</string>
+    <string name="update_downloading">Загрузка версии %1$s…</string>
+    <string name="update_ready">Версия %1$s готова к установке</string>
+    <string name="update_installing">Установка версии %1$s…</string>
+    <string name="update_no_connection">Нет связи с GitHub. Проверьте подключение и повторите.</string>
+    <string name="update_rejected">Версия %1$s не может заменить текущую: не совпадает подпись или номер сборки.</string>
+    <string name="update_failed">Обновление не установлено. Проверьте свободное место и повторите.</string>
+    <string name="update_check">Проверить обновления</string>
+    <string name="update_install">Установить</string>
+    <string name="update_notification">Откройте приложение, чтобы установить её</string>
+</resources>

@@ -3,6 +3,7 @@
     <string name="local_lyrics">Lyrics</string>
     <string name="choose_lyrics_file">Choose lyrics file</string>
     <string name="remove_lyrics_file">Clear linked lyrics</string>
-    <string name="lyrics_open_error">Could not read the lyrics file. Choose a UTF-8 or UTF-16 text file.</string>
-    <string name="lyrics_empty">Choose a local .lrc or text file to show lyrics for this track.</string>
+    <string name="lyrics_open_error">Could not read the lyrics file. Choose a plain text or .lrc file.</string>
+    <string name="lyrics_empty">This file has no lyrics in its tags. Choose a local .lrc or text file to show them here.</string>
+    <string name="lyrics_embedded">Lyrics from the audio file</string>
 </resources>

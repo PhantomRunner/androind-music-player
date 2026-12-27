@@ -107,7 +107,7 @@ fun trackQuery(
             else "") +
             (if (where.isEmpty()) "" else " WHERE " + where.joinToString(" AND ")) +
             " ORDER BY $ordering, t.id" +
-            (limit?.let { " LIMIT ${it.coerceAtLeast(0)} OFFSET ${offset.coerceAtLeast(0)}" } ?: "")
+            page(limit, offset)
     return SimpleSQLiteQuery(sql, args.toTypedArray())
 }
 
@@ -116,6 +116,8 @@ fun albumQuery(
     sort: SummarySort,
     artistId: String? = null,
     relevance: Boolean = false,
+    limit: Int? = null,
+    offset: Int = 0,
 ): SimpleSQLiteQuery {
     val conditions = mutableListOf<String>()
     val args = mutableListOf<Any>()
@@ -131,19 +133,25 @@ fun albumQuery(
     return SimpleSQLiteQuery(
         "SELECT t.albumKey, MIN(t.albumTitle) AS title, COALESCE(MIN(t.albumArtistName), CASE WHEN COUNT(DISTINCT t.artistName)>1 THEN 'Various artists' ELSE MIN(t.artistName) END) AS artistName, MAX(t.artworkUri) AS artworkUri, COUNT(*) AS trackCount FROM tracks t" +
             (if (conditions.isEmpty()) "" else " WHERE " + conditions.joinToString(" AND ")) +
-            " GROUP BY t.albumKey$having ORDER BY $rank$order, t.albumKey",
+            " GROUP BY t.albumKey$having ORDER BY $rank$order, t.albumKey" + page(limit, offset),
         args.toTypedArray(),
     )
 }
 
-fun artistQuery(query: String, sort: SummarySort, relevance: Boolean = false): SimpleSQLiteQuery {
+fun artistQuery(
+    query: String,
+    sort: SummarySort,
+    relevance: Boolean = false,
+    limit: Int? = null,
+    offset: Int = 0,
+): SimpleSQLiteQuery {
     val search = SearchTerms(query)
     val args = mutableListOf<Any>()
     val match = search.match(artistSearch, args)?.let { " AND $it" }.orEmpty()
     val rank = if (relevance && search.active) "${search.rank(artistSearch, args)}, " else ""
     val order = summaryOrder(sort, "a.name", "MAX(t.dateAdded)", "MIN(t.dateAdded)")
     return SimpleSQLiteQuery(
-        "SELECT a.id, a.name, COUNT(DISTINCT t.id) AS trackCount, COUNT(DISTINCT t.albumKey) AS albumCount, MAX(t.artworkUri) AS artworkUri FROM artists a JOIN artist_credits c ON c.artistId=a.id JOIN tracks t ON t.id=c.trackId WHERE c.role='TRACK' AND $EFFECTIVE_CREDIT$match GROUP BY a.id ORDER BY $rank$order, a.id",
+        "SELECT a.id, a.name, COUNT(DISTINCT t.id) AS trackCount, COUNT(DISTINCT t.albumKey) AS albumCount, MAX(t.artworkUri) AS artworkUri FROM artists a JOIN artist_credits c ON c.artistId=a.id JOIN tracks t ON t.id=c.trackId WHERE c.role='TRACK' AND $EFFECTIVE_CREDIT$match GROUP BY a.id ORDER BY $rank$order, a.id" + page(limit, offset),
         args.toTypedArray(),
     )
 }
@@ -152,6 +160,8 @@ fun playlistSearchQuery(
     query: String,
     sort: SummarySort,
     relevance: Boolean = false,
+    limit: Int? = null,
+    offset: Int = 0,
 ): SimpleSQLiteQuery {
     val search = SearchTerms(query)
     val args = mutableListOf<Any>()
@@ -161,10 +171,13 @@ fun playlistSearchQuery(
     return SimpleSQLiteQuery(
         "SELECT p.id, p.name, p.coverFileName, COUNT(e.id) AS trackCount, MAX(t.artworkUri) AS artworkUri " +
             "FROM playlists p LEFT JOIN playlist_entries e ON e.playlistId=p.id " +
-            "LEFT JOIN tracks t ON t.id=e.trackId$match GROUP BY p.id ORDER BY $rank$order, p.id",
+            "LEFT JOIN tracks t ON t.id=e.trackId$match GROUP BY p.id ORDER BY $rank$order, p.id" + page(limit, offset),
         args.toTypedArray(),
     )
 }
+
+private fun page(limit: Int?, offset: Int) =
+    limit?.let { " LIMIT ${it.coerceAtLeast(0)} OFFSET ${offset.coerceAtLeast(0)}" }.orEmpty()
 
 private class SearchTerms(query: String) {
     private val value = catalogueSearchKey(query)

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.violet.music.core.data.CalendarClock
 import dev.violet.music.core.data.CollectionRepository
+import dev.violet.music.core.data.DailyMixRepository
 import dev.violet.music.core.data.LibraryRepository
 import dev.violet.music.core.data.SettingsRepository
 import dev.violet.music.core.model.*
@@ -20,12 +21,8 @@ data class HomeUiState(
     val recentlyPlayed: List<Track> = emptyList(),
     val recentlyAdded: List<Track> = emptyList(),
     val playlists: List<PlaylistSummary> = emptyList(),
-    val mixes: List<HomeMix> = emptyList(),
+    val mixes: List<DailyMix> = emptyList(),
 )
-
-enum class HomeMixKind { FAMILIAR, REDISCOVER }
-
-data class HomeMix(val kind: HomeMixKind, val ids: List<String>)
 
 @HiltViewModel
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -36,6 +33,7 @@ constructor(
     collections: CollectionRepository,
     settings: SettingsRepository,
     clock: CalendarClock,
+    dailyMixes: DailyMixRepository,
 ) : ViewModel() {
     val uiState =
         combine(settings.preferences, clock.changes) { prefs, _ -> prefs.period }
@@ -58,18 +56,8 @@ constructor(
                     ),
                     library.preview(TrackFilter(sort = TrackSort.NEWEST, limit = 8)),
                     collections.recentPlaylists(),
-                    library.preview(TrackFilter(favouritesOnly = true, limit = 16)),
-                ) { quick, recent, added, playlists, favourites ->
-                    fun candidates(vararg sections: List<Track>) =
-                        sections.flatMap { it }.filter { it.availability == "LOCAL" }
-                            .map { it.id }.distinct()
-                    val familiar = candidates(favourites, quick, recent, added)
-                    val rediscover = candidates(added, recent.asReversed(), quick.asReversed())
-                    val mixes = buildList {
-                        if (familiar.isNotEmpty()) add(HomeMix(HomeMixKind.FAMILIAR, familiar))
-                        if (recent.isNotEmpty() && rediscover.isNotEmpty() && rediscover != familiar)
-                            add(HomeMix(HomeMixKind.REDISCOVER, rediscover))
-                    }
+                    dailyMixes.today,
+                ) { quick, recent, added, playlists, mixes ->
                     HomeUiState(false, false, period, quick, recent, added, playlists, mixes)
                 }
             }

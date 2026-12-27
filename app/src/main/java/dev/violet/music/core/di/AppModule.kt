@@ -30,6 +30,14 @@ abstract class AppModule {
         implementation: dev.violet.music.core.media.Media3AudioCreditReader
     ): dev.violet.music.core.media.AudioCreditReader
 
+    @Binds
+    abstract fun releases(implementation: dev.violet.music.core.update.GitHubReleases):
+        dev.violet.music.core.update.ReleaseSource
+
+    @Binds
+    abstract fun updateInstaller(implementation: dev.violet.music.core.update.PackageUpdateInstaller):
+        dev.violet.music.core.update.UpdateInstaller
+
     @Binds abstract fun playback(implementation: Media3PlaybackController): PlaybackController
 
     @Binds abstract fun repository(implementation: OfflineLibraryRepository): LibraryRepository

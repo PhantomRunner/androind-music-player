@@ -9,6 +9,7 @@ import dev.violet.music.core.model.TrackFilter
 import dev.violet.music.core.model.PlaylistFilter
 import dev.violet.music.core.playback.PlaybackController
 import dev.violet.music.core.playback.PlaybackError
+import dev.violet.music.core.playback.PlaybackLibrary
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -33,6 +34,7 @@ constructor(
     private val artists: dev.violet.music.core.data.ArtistRepository,
     colors: dev.violet.music.core.data.ArtworkColorRepository,
     private val radio: dev.violet.music.core.data.LocalRadioRepository,
+    private val catalogue: PlaybackLibrary,
 ) : ViewModel() {
     val uiState = controller.state
     val currentTrack =
@@ -90,6 +92,20 @@ constructor(
     fun playTrackIds(ids: List<String>) {
         request?.cancel()
         request = viewModelScope.launch { controller.playIds(ids) }
+    }
+
+    fun playSpoken(query: String) {
+        request?.cancel()
+        request = viewModelScope.launch {
+            try {
+                val queue = catalogue.spoken(query)
+                controller.playIds(queue.ids, queue.startIndex, queue.shuffle)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                controller.reportError(PlaybackError.PLAYBACK)
+            }
+        }
     }
 
     fun playRadioFromTrack(id: String) = playRadio { radio.forTrack(id) }

@@ -23,6 +23,11 @@ import dev.violet.music.feature.player.*
 import dev.violet.music.feature.search.SearchScreen
 import dev.violet.music.feature.search.SearchViewModel
 import dev.violet.music.feature.settings.SettingsScreen
+import dev.violet.music.feature.sound.SoundScreen
+import dev.violet.music.feature.sound.SoundViewModel
+import dev.violet.music.feature.update.UpdateSection
+import dev.violet.music.feature.update.UpdateViewModel
+import dev.violet.music.core.update.UpdateStep
 import dev.violet.music.feature.stats.*
 import dev.violet.music.feature.transfer.PlaylistImportScreen
 import dev.violet.music.feature.transfer.PlaylistImportViewModel
@@ -42,6 +47,8 @@ fun AppNavigation(
     playlistImport: PlaylistImportViewModel,
     backup: BackupViewModel,
     lyrics: LyricsViewModel,
+    sound: SoundViewModel,
+    updates: UpdateViewModel,
     onPermission: () -> Unit,
     onAndroidSettings: () -> Unit,
     onTrackMenu: (Track, TrackFilter?, String?) -> Unit,
@@ -137,6 +144,8 @@ fun AppNavigation(
             )
         }
         composable("settings") {
+            val update by updates.state.collectAsStateWithLifecycle()
+            val automatic by updates.automatic.collectAsStateWithLifecycle()
             SettingsScreen(
                 state,
                 onPermission,
@@ -149,10 +158,14 @@ fun AppNavigation(
                 onImport = { nav.navigate("playlist-import") { launchSingleTop = true } },
                 onTheme = library::theme,
                 onSoftTransitionsEnabled = library::setSoftTransitionsEnabled,
+                onSound = { nav.navigate("sound") { launchSingleTop = true } },
+                updateReady = update.step == UpdateStep.READY,
+                updates = { UpdateSection(update, automatic, updates::automatic, updates::checkOrInstall) },
             ) {
                 nav.navigate("stats")
             }
         }
+        composable("sound") { SoundScreen(sound) }
         composable("playlist-import") {
             PlaylistImportScreen(
                 viewModel = playlistImport,
@@ -354,6 +367,7 @@ fun AppNavigation(
                 credits = player.credits,
                 tint = artworkTint,
                 onLyrics = { nav.navigate("lyrics") { launchSingleTop = true } },
+                onSound = { nav.navigate("sound") { launchSingleTop = true } },
             ) {
                 nav.navigate("queue") { launchSingleTop = true }
             }
