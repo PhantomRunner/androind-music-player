@@ -101,14 +101,19 @@ abstract class VerifySigningKey : DefaultTask() {
     @get:Internal abstract val keyFile: RegularFileProperty
     @get:Internal abstract val storePassword: Property<String>
     @get:Internal abstract val keyAlias: Property<String>
+    @get:Internal abstract val keyPassword: Property<String>
     @get:InputFile abstract val expected: RegularFileProperty
 
     @TaskAction
     fun verify() {
         val file = keyFile.get().asFile
         if (!file.exists()) throw GradleException("Signing key not found: $file. See UPDATING.md.")
-        val certificate = KeyStore.getInstance(file, storePassword.get().toCharArray()).getCertificate(keyAlias.get())
+        val store = runCatching { KeyStore.getInstance(file, storePassword.get().toCharArray()) }
+            .getOrElse { throw GradleException("storePassword is wrong or $file is damaged: ${it.message}") }
+        val certificate = store.getCertificate(keyAlias.get())
             ?: throw GradleException("No key named ${keyAlias.get()} in $file")
+        runCatching { store.getKey(keyAlias.get(), keyPassword.get().toCharArray()) }
+            .onFailure { throw GradleException("keyPassword is wrong: ${it.message}") }
         val actual = MessageDigest.getInstance("SHA-256").digest(certificate.encoded).joinToString("") { "%02x".format(it) }
         if (actual != expected.get().asFile.readText().trim()) throw GradleException(
             "This key differs from the one that signed the published versions, so Android would refuse the update.\n" +
@@ -122,6 +127,7 @@ val verifySigningKey = tasks.register<VerifySigningKey>("verifySigningKey") {
     keyFile.set(config?.storeFile)
     storePassword.set(config?.storePassword)
     keyAlias.set(config?.keyAlias)
+    keyPassword.set(config?.keyPassword)
     expected.set(layout.projectDirectory.file("signing-certificate.sha256"))
 }
 tasks.configureEach {

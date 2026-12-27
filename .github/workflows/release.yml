@@ -26,9 +26,12 @@ jobs:
     if: needs.key.outputs.present == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -56,10 +59,16 @@ jobs:
             printf 'keyPassword=%s\n' "$KEY_PASSWORD"
           } > keystore.properties
 
-      - name: Test and build
+      - name: Check the signing key
         run: |
           chmod +x gradlew
-          ./gradlew :app:testDebugUnitTest :app:assembleRelease --no-configuration-cache
+          ./gradlew :app:verifySigningKey --no-configuration-cache 2>&1 | tee build.log
+
+      - name: Test
+        run: ./gradlew :app:testDebugUnitTest --no-configuration-cache 2>&1 | tee build.log
+
+      - name: Build
+        run: ./gradlew :app:assembleRelease --no-configuration-cache 2>&1 | tee build.log
 
       - name: Verify the signature
         run: |
@@ -80,6 +89,16 @@ jobs:
         run: |
           awk -v heading="## ${GITHUB_REF_NAME#v}" '$0 == heading {found=1; next} found && /^## / {exit} found' CHANGELOG.md > notes.md
           gh release create "$GITHUB_REF_NAME" dist/*.apk --title "Crimson Music ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
+
+      # The log needs a GitHub login, an annotation on the run page does not.
+      - name: Explain the failure
+        if: failure()
+        run: |
+          [ -f build.log ] || exit 0
+          reason=$(grep -aE -A4 '^e: | FAILED$|What went wrong' build.log | head -c 3000 || true)
+          reason=${reason//'%'/'%25'}
+          reason=${reason//$'\r'/}
+          echo "::error title=Release::${reason//$'\n'/'%0A'}"
 
       - name: Remove the signing key
         if: always()
