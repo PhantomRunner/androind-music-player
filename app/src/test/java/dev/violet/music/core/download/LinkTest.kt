@@ -120,8 +120,8 @@ class LinkTest {
             val site = "https://127.0.0.1:${server.localPort}"
             // The local server does not speak HTTPS, which the app insists on.
             val inspector = LinkInspector { URL(it.replace("https:", "http:")).openConnection() as HttpURLConnection }
-            fun inspect(path: String) = runBlocking { inspector.inspect(site + path) }
-            fun problem(path: String) = (runCatching { inspect(path) }.exceptionOrNull() as DownloadException).problem
+            fun inspect(path: String, from: String = site) = runBlocking { inspector.inspect(from + path) }
+            fun problem(path: String, from: String = site) = (runCatching { inspect(path, from) }.exceptionOrNull() as DownloadException).problem
             assertEquals(LinkPreview("$site/song.mp3", "song.mp3", FileKind.MP3, 5003), inspect("/song.mp3"))
             assertTrue("Range: bytes=0-1023" in requests)
             assertEquals(LinkPreview("$site/whole", "whole.mp3", FileKind.MP3, 5003), inspect("/whole"))
@@ -132,8 +132,9 @@ class LinkTest {
             assertEquals(DownloadProblem.FORBIDDEN, problem("/private"))
             assertEquals(DownloadProblem.REFUSED, problem("/broken"))
             assertEquals(DownloadProblem.NOT_FOUND, problem("/missing"))
-            server.close()
-            assertEquals(DownloadProblem.NO_CONNECTION, problem("/song.mp3"))
+            // Not the port of the server above: Linux may still accept a connection while that one is closing.
+            val silent = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { it.localPort }
+            assertEquals(DownloadProblem.NO_CONNECTION, problem("/song.mp3", "https://127.0.0.1:$silent"))
         } finally {
             server.close()
         }
