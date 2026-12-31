@@ -26,7 +26,7 @@ interface ReleaseSource {
 /** GitHub was reached but refused to answer, so the connection of the phone is fine. */
 class ReleasesUnavailableException(code: Int) : IOException("HTTP $code")
 
-/** The only code in the app that uses the network. It sends nothing about the listener. */
+/** Updates of the app. It sends nothing about the listener. */
 class GitHubReleases internal constructor(private val site: String, private val api: String) : ReleaseSource {
     @Inject constructor() : this("https://github.com", "https://api.github.com")
 

@@ -38,6 +38,14 @@ abstract class AppModule {
     abstract fun updateInstaller(implementation: dev.violet.music.core.update.PackageUpdateInstaller):
         dev.violet.music.core.update.UpdateInstaller
 
+    @Binds
+    abstract fun systemDownloads(implementation: dev.violet.music.core.download.AndroidDownloads):
+        dev.violet.music.core.download.SystemDownloads
+
+    @Binds
+    abstract fun musicFolder(implementation: dev.violet.music.core.download.PublicMusicFolder):
+        dev.violet.music.core.download.MusicFolder
+
     @Binds abstract fun playback(implementation: Media3PlaybackController): PlaybackController
 
     @Binds abstract fun repository(implementation: OfflineLibraryRepository): LibraryRepository

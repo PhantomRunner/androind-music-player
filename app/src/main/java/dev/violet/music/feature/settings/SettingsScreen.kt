@@ -58,6 +58,7 @@ fun SettingsScreen(
     onImport: () -> Unit = {},
     onAutoplay: (Boolean) -> Unit = {},
     onSound: () -> Unit = {},
+    onDownloads: () -> Unit = {},
     updateReady: Boolean = false,
     updateStatus: String = "",
     updates: (@Composable () -> Unit)? = null,
@@ -139,6 +140,7 @@ fun SettingsScreen(
                                 enabled = state.hasPermission && state.scanStatus !is ScanStatus.Running,
                                 onClick = onRefresh,
                             )
+                            SettingsAction(stringResource(R.string.downloads), stringResource(R.string.downloads_summary), onClick = onDownloads)
                             SettingsAction(stringResource(R.string.home_import_playlists), onClick = onImport)
                             SettingsAction(stringResource(R.string.backup_title), onClick = onBackup)
                         }

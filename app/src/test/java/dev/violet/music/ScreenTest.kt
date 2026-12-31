@@ -18,12 +18,14 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -34,6 +36,11 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.violet.music.core.data.LibraryPins
+import dev.violet.music.core.download.Download
+import dev.violet.music.core.download.DownloadProblem
+import dev.violet.music.core.download.DownloadStep
+import dev.violet.music.core.download.FileKind
+import dev.violet.music.core.download.LinkPreview
 import dev.violet.music.core.model.AppTheme
 import dev.violet.music.core.model.EqualizerPreset
 import dev.violet.music.core.model.HistoryPeriod
@@ -45,6 +52,8 @@ import dev.violet.music.core.model.SoundSettings
 import dev.violet.music.core.ui.theme.VioletTheme
 import dev.violet.music.core.update.UpdateState
 import dev.violet.music.core.update.UpdateStep
+import dev.violet.music.feature.download.DownloadContent
+import dev.violet.music.feature.download.LinkUiState
 import dev.violet.music.feature.home.HomeScreen
 import dev.violet.music.feature.home.HomeUiState
 import dev.violet.music.feature.library.LibraryUiState
@@ -141,6 +150,41 @@ class ScreenTest {
             compose.onNodeWithText(context.getString(title)).performClick()
             save("settings-$name", screen())
         }
+    }
+
+    @Test
+    fun downloadsShowTheLinkAndTheQueue() {
+        val downloads = listOf(
+            Download("1", "", "Кино - Группа крови.mp3", step = DownloadStep.LOADING, received = 3_100_000, total = 8_400_000),
+            Download("2", "", "Альбом.zip", step = DownloadStep.WAITING, wifiOnly = true),
+            Download("3", "", "Концерт.zip", step = DownloadStep.DONE, saved = 12, alreadyThere = 1),
+            Download("4", "", "track.mp3", step = DownloadStep.FAILED, problem = DownloadProblem.NOT_FOUND),
+        )
+        var link by mutableStateOf(LinkUiState("https://site.test/page", problem = DownloadProblem.WEB_PAGE))
+        val pressed = mutableListOf<String>()
+        compose.setContent {
+            VioletTheme {
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    DownloadContent(link, downloads, false, onDownload = { pressed += "download" },
+                        onRetry = { pressed += "retry $it" }, onRemove = { pressed += "remove $it" })
+                }
+            }
+        }
+        save("downloads-page", screen())
+        link = LinkUiState("https://site.test/song.flac", preview = LinkPreview("", "Song.flac", FileKind.FLAC, 32_000_000))
+        save("downloads-preview", screen())
+        compose.onNodeWithText(context.getString(R.string.download_start)).performClick()
+        link = link.copy(preview = link.preview?.copy(exists = true))
+        compose.onAllNodesWithText(context.getString(R.string.download_start)).assertCountEquals(0)
+        link = LinkUiState()
+        save("downloads", screen())
+        val list = compose.onNode(hasScrollAction() and hasAnyDescendant(hasText("Альбом.zip")))
+        list.performScrollToNode(hasText(context.getString(R.string.retry)))
+        compose.onNodeWithText(context.getString(R.string.retry)).performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.download_forget, "track.mp3")).performClick()
+        list.performScrollToNode(hasText(context.getString(R.string.download_forget_finished)))
+        save("downloads-end", screen())
+        assertEquals(listOf("download", "retry 4", "remove 4"), pressed)
     }
 
     @Test

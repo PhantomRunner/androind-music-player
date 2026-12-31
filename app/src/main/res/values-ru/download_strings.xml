@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads">Загрузки</string>
+    <string name="downloads_summary">Треки и альбомы в ZIP по ссылке</string>
+    <string name="downloads_help">Вставьте ссылку на аудиофайл или на ZIP с альбомом. Ссылка на страницу не подойдёт: удерживайте кнопку скачивания на сайте и скопируйте адрес ссылки.</string>
+    <string name="download_share">Добавить в медиатеку</string>
+    <string name="download_link">Ссылка на файл</string>
+    <string name="download_paste">Вставить</string>
+    <string name="download_check">Проверить</string>
+    <string name="download_start">Скачать</string>
+    <string name="download_archive">Архив ZIP</string>
+    <string name="download_size_unknown">размер неизвестен</string>
+    <string name="download_exists">Этот файл уже есть на телефоне.</string>
+    <string name="download_wifi_only">Только по Wi-Fi</string>
+    <string name="download_wifi_only_description">Новые загрузки ждут сеть без ограничения трафика</string>
+    <string name="download_forget_finished">Очистить завершённые</string>
+    <string name="download_forget">Убрать из списка: %1$s</string>
+    <string name="download_cancel">Отменить загрузку: %1$s</string>
+    <string name="download_waiting">В очереди. Продолжится, когда будет сеть.</string>
+    <string name="download_waiting_wifi">Ждёт Wi-Fi</string>
+    <string name="download_progress">%1$s из %2$s</string>
+    <string name="download_saving">Добавление в медиатеку…</string>
+    <plurals name="download_saved">
+        <item quantity="one">Добавлен %1$d трек</item>
+        <item quantity="few">Добавлено %1$d трека</item>
+        <item quantity="many">Добавлено %1$d треков</item>
+        <item quantity="other">Добавлено %1$d трека</item>
+    </plurals>
+    <plurals name="download_already_there">
+        <item quantity="one">%1$d трек уже был на телефоне</item>
+        <item quantity="few">%1$d трека уже были на телефоне</item>
+        <item quantity="many">%1$d треков уже были на телефоне</item>
+        <item quantity="other">%1$d трека уже были на телефоне</item>
+    </plurals>
+    <string name="download_no_link">Здесь нет ссылки. Она должна начинаться с https://</string>
+    <string name="download_web_page">Ссылка ведёт на страницу, а не на файл. Удерживайте кнопку скачивания на сайте и скопируйте адрес ссылки. Если сайт просит войти, скачайте файл в браузере.</string>
+    <string name="download_unsupported">Это не музыка. Можно скачать файлы MP3, M4A, AAC, FLAC, OGG, Opus, WAV и ZIP.</string>
+    <string name="download_not_found">На сайте нет такого файла. Возможно, ссылка устарела.</string>
+    <string name="download_forbidden">Сайт не отдаёт этот файл без входа. Скачайте его в браузере.</string>
+    <string name="download_refused">Сайт отказался отдать файл. Попробуйте позже.</string>
+    <string name="download_no_connection">Нет связи с сайтом. Проверьте подключение. Сайты без https не поддерживаются.</string>
+    <string name="download_interrupted">Связь прервалась, а этот сайт отдаёт файл только с начала.</string>
+    <string name="download_no_space">На телефоне не хватает места.</string>
+    <string name="download_damaged">Файл повреждён или защищён паролем.</string>
+    <string name="download_empty_archive">В этом архиве нет музыки.</string>
+    <string name="download_failed">Не удалось скачать файл. Попробуйте ещё раз.</string>
+</resources>

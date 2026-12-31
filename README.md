@@ -23,7 +23,7 @@ Android 8.0 or newer · about 3 MB · English and Russian
 
 A good equalizer, daily mixes, synced lyrics and listening statistics usually come with a monthly subscription. This player gives you all of them for the music files already on your phone.
 
-- **It works offline.** Songs, mixes, lyrics and statistics never need the internet.
+- **It works offline.** Songs, mixes, lyrics and statistics never need the internet. Only updates and downloads that you start use it.
 - **It stays out of your files.** The app reads your music and never changes it.
 - **It keeps to itself.** Nothing about your music or your listening leaves the phone unless you share it.
 
@@ -34,7 +34,7 @@ A good equalizer, daily mixes, synced lyrics and listening statistics usually co
 - **You are leaving a streaming service** and want to take your playlists with you.
 - **You do not want to be tracked** or to sign in just to press Play.
 
-It is not for you if you want to stream or download songs. The app comes without any music and plays only the files you put on your phone.
+It is not for you if you want to stream music. The app comes without any songs and has no catalogue to search: it plays the files on your phone and can download a file you have a link to.
 
 ## What it can do
 
@@ -47,6 +47,7 @@ It is not for you if you want to stream or download songs. The app comes without
 <tr><td nowrap>📊 <b>Your listening in numbers</b></td><td>Top songs, artists and albums for a week, a month, three months or all time, with a summary to share.</td></tr>
 <tr><td nowrap>📝 <b>Self-filling playlists</b></td><td>Set the rules once, such as a genre you have not played for a while, and the list keeps itself up to date.</td></tr>
 <tr><td nowrap>🗂️ <b>A library in order</b></td><td>Songs, albums, artists, folders and genres, with quick search, favourites, and playlists with your own covers.</td></tr>
+<tr><td nowrap>⬇️ <b>Downloads by link</b></td><td>Paste a link to a track or a ZIP album, or share it from the browser. The files land in your music folder.</td></tr>
 <tr><td nowrap>🚗 <b>Beyond the app</b></td><td>Home screen widget, notification buttons, headset controls, Android Auto and a sleep timer.</td></tr>
 </table>
 
@@ -97,9 +98,15 @@ No. It plays audio files stored on your phone.
 </details>
 
 <details>
+<summary><b>How do I download a track by link?</b></summary>
+<br>
+Open Library and tap the arrow at the top, or Settings → Library and backups → Downloads. The link must lead to the file itself: on the site, press and hold the download button and copy its link address. You can also share the link from the browser to the player. Pages, sites that need you to sign in and streaming services do not work. Download only music that you are allowed to.
+</details>
+
+<details>
 <summary><b>What does it use the internet for?</b></summary>
 <br>
-Only to look for new versions on GitHub and download them. You can turn this off. See <a href="PRIVACY.md#english">Privacy</a>.
+To look for new versions on GitHub, which you can turn off, and to download files by the links you give it. See <a href="PRIVACY.md#english">Privacy</a>.
 </details>
 
 <details>

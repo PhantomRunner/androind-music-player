@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.0
+
+**Which file to download:** `local-music-standard` is the player for everyone. `crimson-music-observer` is the author's own edition.
+
+### Added
+- Downloads by link: paste a link to an audio file, or share it from the browser. The app shows the name and size and asks before it downloads anything.
+- ZIP albums are unpacked into a folder of their own.
+- Downloads go on while the app is closed and continue after the connection breaks. They can wait for Wi-Fi.
+- Files that are already on the phone are not downloaded again.
+
 ## 1.3.1
 
 **Which file to download:** `local-music-standard` is the player for everyone. `crimson-music-observer` is the author's own edition.
