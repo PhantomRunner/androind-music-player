@@ -87,6 +87,7 @@ Do not replace the fingerprint in `app/signing-certificate.sha256` once the app 
 
 - `core/database`: Room, with schemas in `app/schemas`. `core/data`: repositories.
 - `core/playback`: Media3 service, queue, equalizer, library for external devices.
+- `core/download`: downloads by link. `DownloadManager` of Android moves the bytes, `Downloader` keeps the list, checks the files and puts them into Music. The folder name is `download_folder` in `values/brand.xml`. Do not change it, or music will end up in two folders.
 - `core/update`: updates from GitHub releases. `core/backup`: backup format. `feature/*`: Compose screens and the widget.
 - `src/standard`, `src/observer`: name, icon, splash screen, colours and text styles of each edition. Change the app name in `values/brand.xml`. Never change an application ID.
 - Strings come in pairs, in `res/values` and `res/values-ru`.
