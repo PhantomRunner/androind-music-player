@@ -28,6 +28,7 @@ private const val EQUALIZER_BANDS = "sound.bands"
 private const val SPEED = "sound.speed"
 private const val PITCH = "sound.pitch"
 private const val AUTO_UPDATE = "updates.automatic"
+private const val WIFI_ONLY_DOWNLOADS = "downloads.wifiOnly"
 private const val SKIP_SILENCE = "sound.skipSilence"
 
 @Singleton
@@ -89,6 +90,10 @@ class SettingsRepository @Inject constructor(private val database: MusicDatabase
     val autoUpdate = database.experienceDao().observePreference(AUTO_UPDATE).map { it != "false" }.distinctUntilChanged()
 
     suspend fun autoUpdate(enabled: Boolean) = save(AUTO_UPDATE, enabled.toString())
+
+    val wifiOnlyDownloads = database.experienceDao().observePreference(WIFI_ONLY_DOWNLOADS).map { it == "true" }.distinctUntilChanged()
+
+    suspend fun wifiOnlyDownloads(enabled: Boolean) = save(WIFI_ONLY_DOWNLOADS, enabled.toString())
 
     suspend fun autoplay(enabled: Boolean) = save("playback.autoplay", enabled.toString())
 

@@ -1,5 +1,6 @@
 package dev.violet.music.core.download
 
+import android.app.DownloadManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import java.net.HttpURLConnection
@@ -127,5 +128,15 @@ class LinkTest {
         } finally {
             server.close()
         }
+    }
+
+    @Test
+    fun reasonsOfAndroidAreExplained() {
+        assertEquals(DownloadProblem.NOT_FOUND, systemProblem(404))
+        assertEquals(DownloadProblem.FORBIDDEN, systemProblem(403))
+        assertEquals(DownloadProblem.REFUSED, systemProblem(503))
+        assertEquals(DownloadProblem.INTERRUPTED, systemProblem(DownloadManager.ERROR_CANNOT_RESUME))
+        assertEquals(DownloadProblem.NO_SPACE, systemProblem(DownloadManager.ERROR_INSUFFICIENT_SPACE))
+        assertEquals(DownloadProblem.FAILED, systemProblem(DownloadManager.ERROR_UNKNOWN))
     }
 }
