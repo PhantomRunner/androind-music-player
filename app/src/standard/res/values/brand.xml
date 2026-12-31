@@ -1,6 +1,8 @@
 <resources>
     <!-- A placeholder. This is the only place to change the name of the standard edition. -->
     <string name="app_name" translatable="false">Local Music</string>
+    <!-- The folder in Music for downloads. Stays the same even if the app gets another name. -->
+    <string name="download_folder" translatable="false">Local Music</string>
     <color name="window_background">#101116</color>
     <color name="brand_accent">#A78BFA</color>
     <color name="brand_surface">#1D1F29</color>

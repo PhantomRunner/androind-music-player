@@ -3,6 +3,8 @@
     <string name="brand_phrase" translatable="false">I simply… am.</string>
     <string name="brand_motto" translatable="false">OBSERVE. UNDERSTAND. EVOLVE.</string>
     <string name="edition_label" translatable="false">THE OBSERVER EDITION</string>
+    <!-- The folder in Music for downloads. Stays the same even if the app gets another name. -->
+    <string name="download_folder" translatable="false">Crimson</string>
     <color name="window_background">#090402</color>
     <color name="brand_accent">#FF4658</color>
     <color name="brand_surface">#250A0E</color>
