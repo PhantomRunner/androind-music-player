@@ -124,11 +124,12 @@ object VioletIcons {
         arcToRelative(10f, 10f, 0f, true, true, 0f, -20f); close()
         moveTo(12f, 4f); arcToRelative(8f, 8f, 0f, false, true, 0f, 16f); close()
     }
-    val Update = icon("Update") {
+    val Download = icon("Download") {
         moveTo(11f, 3f); lineTo(13f, 3f); lineTo(13f, 12f); lineTo(17f, 8f); lineTo(18.5f, 9.5f)
         lineTo(12f, 16f); lineTo(5.5f, 9.5f); lineTo(7f, 8f); lineTo(11f, 12f); close()
         moveTo(4f, 19f); lineTo(20f, 19f); lineTo(20f, 21f); lineTo(4f, 21f); close()
     }
+    val Update = Download
     val Info = icon("Info") {
         moveTo(12f, 2f); arcToRelative(10f, 10f, 0f, true, true, 0f, 20f)
         arcToRelative(10f, 10f, 0f, true, true, 0f, -20f); close()

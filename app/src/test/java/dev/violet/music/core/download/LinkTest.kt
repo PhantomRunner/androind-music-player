@@ -1,7 +1,9 @@
 package dev.violet.music.core.download
 
 import android.app.DownloadManager
+import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.violet.music.LaunchRequest
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.InetAddress
@@ -28,6 +30,13 @@ class LinkTest {
         assertEquals("https://site.test/a.mp3", findLink("(https://site.test/a.mp3)"))
         for (text in listOf("", "just words", "ftp://site.test/a.mp3", "file:///sdcard/a.mp3", "https://"))
             assertNull(text, findLink(text))
+    }
+
+    @Test
+    fun sharedTextOnlyOpensTheCheck() {
+        val shared = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "https://site.test/a.mp3")
+        assertEquals(LaunchRequest.CheckLink("https://site.test/a.mp3"), LaunchRequest.from(shared))
+        assertEquals(LaunchRequest.CheckLink(""), LaunchRequest.from(Intent(Intent.ACTION_SEND)))
     }
 
     @Test

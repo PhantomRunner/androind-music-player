@@ -44,6 +44,7 @@ import dev.violet.music.feature.collection.CollectionDialogs
 import dev.violet.music.feature.collection.CollectionDialogsState
 import dev.violet.music.feature.collection.CollectionViewModel
 import dev.violet.music.feature.collection.PlaylistDuplicateDialog
+import dev.violet.music.feature.download.DownloadViewModel
 import dev.violet.music.feature.library.LibraryViewModel
 import dev.violet.music.feature.player.MiniPlayer
 import dev.violet.music.feature.player.LyricsViewModel
@@ -69,6 +70,7 @@ fun VioletApp(
     lyricsViewModel: LyricsViewModel,
     soundViewModel: SoundViewModel,
     updateViewModel: UpdateViewModel,
+    downloadViewModel: DownloadViewModel,
     onPermission: () -> Unit,
     onAndroidSettings: () -> Unit,
     openRoute: String? = null,
@@ -224,6 +226,9 @@ fun VioletApp(
                     },
                     actions = {
                         if (route == "library") {
+                            IconButton(onClick = { navController.navigate("downloads") { launchSingleTop = true } }) {
+                                Icon(VioletIcons.Download, stringResource(R.string.downloads))
+                            }
                             IconButton(onClick = { dialogs.creating = true }) {
                                 Icon(VioletIcons.Add, stringResource(R.string.new_playlist))
                             }
@@ -282,6 +287,7 @@ fun VioletApp(
                 lyricsViewModel,
                 soundViewModel,
                 updateViewModel,
+                downloadViewModel,
                 onPermission,
                 onAndroidSettings,
                 onTrackMenu = { track, filter, occurrence ->

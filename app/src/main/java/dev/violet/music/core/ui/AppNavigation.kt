@@ -17,6 +17,8 @@ import dev.violet.music.core.model.*
 import dev.violet.music.feature.backup.BackupScreen
 import dev.violet.music.feature.backup.BackupViewModel
 import dev.violet.music.feature.collection.*
+import dev.violet.music.feature.download.DownloadScreen
+import dev.violet.music.feature.download.DownloadViewModel
 import dev.violet.music.feature.home.*
 import dev.violet.music.feature.library.*
 import dev.violet.music.feature.player.*
@@ -50,6 +52,7 @@ fun AppNavigation(
     lyrics: LyricsViewModel,
     sound: SoundViewModel,
     updates: UpdateViewModel,
+    downloads: DownloadViewModel,
     onPermission: () -> Unit,
     onAndroidSettings: () -> Unit,
     onTrackMenu: (Track, TrackFilter?, String?) -> Unit,
@@ -165,6 +168,7 @@ fun AppNavigation(
                 onTheme = library::theme,
                 onSoftTransitionsEnabled = library::setSoftTransitionsEnabled,
                 onSound = { nav.navigate("sound") { launchSingleTop = true } },
+                onDownloads = { nav.navigate("downloads") { launchSingleTop = true } },
                 updateReady = update.step == UpdateStep.READY,
                 updateStatus = updateStatus(update),
                 updates = { UpdateSection(update, automatic, updates::automatic, updates::checkOrInstall) },
@@ -173,6 +177,7 @@ fun AppNavigation(
             }
         }
         composable("sound") { SoundScreen(sound) }
+        composable("downloads") { DownloadScreen(downloads) }
         composable("playlist-import") {
             PlaylistImportScreen(
                 viewModel = playlistImport,

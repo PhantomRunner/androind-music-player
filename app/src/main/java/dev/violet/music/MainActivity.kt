@@ -26,6 +26,7 @@ import dev.violet.music.core.ui.VioletApp
 import dev.violet.music.core.ui.theme.VioletTheme
 import dev.violet.music.feature.backup.BackupViewModel
 import dev.violet.music.feature.collection.CollectionViewModel
+import dev.violet.music.feature.download.DownloadViewModel
 import dev.violet.music.feature.library.LibraryViewModel
 import dev.violet.music.feature.player.PlayerViewModel
 import dev.violet.music.feature.player.LyricsViewModel
@@ -56,6 +57,7 @@ class MainActivity : ComponentActivity() {
     private val lyricsViewModel: LyricsViewModel by viewModels()
     private val soundViewModel: SoundViewModel by viewModels()
     private val updateViewModel: UpdateViewModel by viewModels()
+    private val downloadViewModel: DownloadViewModel by viewModels()
     private val audioAccess = MutableStateFlow(false)
     private val openRoute = MutableStateFlow<String?>(null)
     private var pendingRequest: LaunchRequest? = null
@@ -111,6 +113,7 @@ class MainActivity : ComponentActivity() {
                     lyricsViewModel = lyricsViewModel,
                     soundViewModel = soundViewModel,
                     updateViewModel = updateViewModel,
+                    downloadViewModel = downloadViewModel,
                     openRoute = route,
                     onRouteOpened = { openRoute.value = null },
                     onPermission = { permissionLauncher.launch(AudioPermission.name) },
@@ -146,7 +149,14 @@ class MainActivity : ComponentActivity() {
     private fun accept(intent: Intent?) {
         val fromHistory = intent != null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         val request = LaunchRequest.from(intent).takeUnless { fromHistory } ?: return
-        if (request is LaunchRequest.Open) openRoute.value = request.route else pendingRequest = request
+        when (request) {
+            is LaunchRequest.Open -> openRoute.value = request.route
+            is LaunchRequest.CheckLink -> {
+                downloadViewModel.check(request.text)
+                openRoute.value = "downloads"
+            }
+            else -> pendingRequest = request
+        }
         startPending()
     }
 
@@ -156,7 +166,7 @@ class MainActivity : ComponentActivity() {
         when (val request = pendingRequest) {
             LaunchRequest.ShuffleAll -> playerViewModel.play(null, shuffle = true)
             is LaunchRequest.Play -> playerViewModel.playSpoken(request.query)
-            is LaunchRequest.Open, null -> return
+            is LaunchRequest.Open, is LaunchRequest.CheckLink, null -> return
         }
         pendingRequest = null
     }
